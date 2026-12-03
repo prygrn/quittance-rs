@@ -106,6 +106,15 @@ make setup        # dépendances npm, hooks git (.githooks)
 make e2e-deps     # tests e2e : webkit2gtk-driver, xvfb (sudo), tauri-driver (cargo install)
 ```
 
+Une montée de version d'Ubuntu peut retirer les paquets `-dev` : si l'édition de liens échoue sur `unable to find library -lgtk-3`, relancer `make system-deps`.
+
+Sous Ubuntu 26.04, `webkit2gtk-driver` s'appelle `webkitgtk-webdriver` et `make e2e-deps` échoue ; installer les outils à la main :
+
+```bash
+sudo apt-get install -y webkitgtk-webdriver xvfb
+cargo install --locked tauri-driver --version 2.1.0
+```
+
 | Commande                | Effet                                                           |
 | ----------------------- | --------------------------------------------------------------- |
 | `make format`           | Formate et corrige automatiquement (rustfmt, prettier, eslint)  |
