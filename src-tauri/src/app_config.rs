@@ -330,6 +330,25 @@ mod tests {
         );
     }
 
+    #[test]
+    fn given_each_invalid_landlord_value_when_loading_receipt_config_then_error_names_its_variable()
+    {
+        let invalid_values = [
+            (variable_names::LANDLORD_POSTAL_CODE, "6900"),
+            (variable_names::LANDLORD_EMAIL, "paul"),
+        ];
+
+        for (name, invalid_value) in invalid_values {
+            let error =
+                ReceiptConfig::from_variables(&variables_with(name, invalid_value)).unwrap_err();
+
+            assert!(
+                error.to_string().contains(name),
+                "{name} should be named in `{error}`"
+            );
+        }
+    }
+
     // Configuration de l'envoi
 
     #[test]
