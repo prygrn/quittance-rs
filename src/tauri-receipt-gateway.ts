@@ -7,7 +7,10 @@ import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";
 import { toLocalIsoDate } from "./to-local-iso-date";
 
-/** Arguments communs de `preview_receipt` et `send_receipt`, en camelCase côté UI. */
+/**
+ * Arguments communs de `preview_receipt` et `send_receipt`, en camelCase côté UI ;
+ * `send_receipt` y ajoute `blindCopy`.
+ */
 type ReceiptCommandArguments = {
   readonly templateId: string;
   readonly input: ReceiptInput;
@@ -55,7 +58,10 @@ export function createTauriReceiptGateway(dependencies: {
       return response;
     },
     sendReceipt: async (request: SendRequest): Promise<void> => {
-      const response = await invokeCommand("send_receipt", receiptArguments(request));
+      const response = await invokeCommand("send_receipt", {
+        ...receiptArguments(request),
+        blindCopy: request.blindCopy,
+      });
       if (response !== null) {
         throw invalidCommandResponseError({ command: "send_receipt", expected: "null", response });
       }

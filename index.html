@@ -237,8 +237,8 @@
               <div class="banner-body">
                 <strong class="banner-title">Quittance envoyée</strong>
                 <span>
-                  Le mail est parti à <strong class="banner-recipient"></strong>. Une copie cachée
-                  vous a été adressée pour vos archives.
+                  Le mail est parti à <strong class="banner-recipient"></strong>.
+                  <span class="banner-blind-copy"></span>
                 </span>
               </div>
             </div>
@@ -251,7 +251,11 @@
             </div>
 
             <p id="recipient-line" class="recipient-line" hidden>
-              À : <span class="recipient"></span>
+              <span>À : <span class="recipient"></span></span>
+              <label class="blind-copy-option">
+                <input id="blind-copy" type="checkbox" />
+                M'envoyer une copie cachée
+              </label>
             </p>
 
             <div class="actions">
