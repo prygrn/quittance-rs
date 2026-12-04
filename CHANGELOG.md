@@ -7,6 +7,18 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et l'app
 
 ## [Unreleased]
 
+### Changed
+
+- Les adresses du locataire, du logement et du bailleur se composent du numéro et de la rue, du code
+  postal (5 chiffres, France uniquement) et de la ville, saisis dans trois champs distincts. Sur la
+  quittance, chaque adresse tient sur deux lignes ; la phrase « pour le logement sis … » reprend
+  l'adresse du logement sur une seule ligne.
+- `.env` : `LANDLORD_ADDRESS` ne contient plus que le numéro et la rue ; la nouvelle variable
+  obligatoire `LANDLORD_POSTAL_CODE` porte le code postal, et `LANDLORD_CITY` sert à la fois de ville
+  du bailleur et de lieu du « Fait à … ». Un `.env` existant doit être adapté.
+- Fiches locataire : chaque adresse devient une table TOML (`street`, `postal_code`, `city`). Les
+  fiches de la version 1.1 sont refusées au chargement et doivent être réécrites.
+
 ## [1.1.0] - 2026-11-06
 
 ### Added
