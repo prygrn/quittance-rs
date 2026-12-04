@@ -86,12 +86,51 @@
                 </p>
               </div>
               <div class="field">
-                <label for="tenant-address">Adresse du locataire</label>
-                <textarea id="tenant-address" name="tenantAddress" rows="2" required></textarea>
-                <p id="tenant-address-error" class="field-error" hidden>
+                <label for="tenant-street">Numéro et rue</label>
+                <input
+                  id="tenant-street"
+                  name="tenantStreet"
+                  type="text"
+                  autocomplete="off"
+                  required
+                />
+                <p id="tenant-street-error" class="field-error" hidden>
                   <span class="field-error-mark" aria-hidden="true">!</span>
                   <span class="field-error-text"></span>
                 </p>
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <label for="tenant-postal-code">Code postal</label>
+                  <input
+                    id="tenant-postal-code"
+                    name="tenantPostalCode"
+                    class="numeric"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="5"
+                    autocomplete="off"
+                    required
+                  />
+                  <p id="tenant-postal-code-error" class="field-error" hidden>
+                    <span class="field-error-mark" aria-hidden="true">!</span>
+                    <span class="field-error-text"></span>
+                  </p>
+                </div>
+                <div class="field">
+                  <label for="tenant-city">Ville</label>
+                  <input
+                    id="tenant-city"
+                    name="tenantCity"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                  <p id="tenant-city-error" class="field-error" hidden>
+                    <span class="field-error-mark" aria-hidden="true">!</span>
+                    <span class="field-error-text"></span>
+                  </p>
+                </div>
               </div>
               <div class="field">
                 <label for="tenant-email">Email du locataire</label>
@@ -112,12 +151,51 @@
             <fieldset class="field-group">
               <legend>Logement et période</legend>
               <div class="field">
-                <label for="property-address">Adresse du logement</label>
-                <textarea id="property-address" name="propertyAddress" rows="2" required></textarea>
-                <p id="property-address-error" class="field-error" hidden>
+                <label for="property-street">Numéro et rue</label>
+                <input
+                  id="property-street"
+                  name="propertyStreet"
+                  type="text"
+                  autocomplete="off"
+                  required
+                />
+                <p id="property-street-error" class="field-error" hidden>
                   <span class="field-error-mark" aria-hidden="true">!</span>
                   <span class="field-error-text"></span>
                 </p>
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <label for="property-postal-code">Code postal</label>
+                  <input
+                    id="property-postal-code"
+                    name="propertyPostalCode"
+                    class="numeric"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="5"
+                    autocomplete="off"
+                    required
+                  />
+                  <p id="property-postal-code-error" class="field-error" hidden>
+                    <span class="field-error-mark" aria-hidden="true">!</span>
+                    <span class="field-error-text"></span>
+                  </p>
+                </div>
+                <div class="field">
+                  <label for="property-city">Ville</label>
+                  <input
+                    id="property-city"
+                    name="propertyCity"
+                    type="text"
+                    autocomplete="off"
+                    required
+                  />
+                  <p id="property-city-error" class="field-error" hidden>
+                    <span class="field-error-mark" aria-hidden="true">!</span>
+                    <span class="field-error-text"></span>
+                  </p>
+                </div>
               </div>
               <div class="field-pair">
                 <div class="field">

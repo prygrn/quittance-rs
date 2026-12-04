@@ -107,7 +107,13 @@ function readOwnAddress(candidate: {
   readonly value: unknown;
   readonly field: string;
 }): Address | null {
-  throw new Error(`[UI_NOT_IMPLEMENTED] ${candidate.field} cannot be read yet`);
+  const value = readOwnField(candidate);
+  const street = readOwnString({ value, field: "street" });
+  const postalCode = readOwnString({ value, field: "postalCode" });
+  const city = readOwnString({ value, field: "city" });
+  return street === null || postalCode === null || city === null
+    ? null
+    : { street, postalCode, city };
 }
 
 function readOwnString(candidate: {
