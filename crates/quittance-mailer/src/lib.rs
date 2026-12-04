@@ -3,6 +3,7 @@
 //! [`build_receipt_email`] est pure ; l'envoi passe par le trait [`Mailer`],
 //! implémenté par [`SmtpMailer`] à partir d'une [`SmtpConfig`] validée.
 
+mod blind_copy;
 mod config;
 mod email;
 mod error;
@@ -10,6 +11,7 @@ mod mailer;
 mod message_id;
 mod smtp_mailer;
 
+pub use blind_copy::BlindCopy;
 pub use config::SmtpConfig;
 pub use email::{EmailContact, PdfAttachment, ReceiptEmail, build_receipt_email};
 pub use error::{MailError, MailFailureSource};
@@ -29,7 +31,7 @@ mod tests {
 
     #[test]
     fn given_crate_when_using_public_api_then_contract_items_are_exposed() {
-        let building: fn(&Receipt, Vec<u8>) -> Result<ReceiptEmail, MailError> =
+        let building: fn(&Receipt, Vec<u8>, BlindCopy) -> Result<ReceiptEmail, MailError> =
             build_receipt_email;
         let loading: fn(
             &std::collections::HashMap<String, String>,

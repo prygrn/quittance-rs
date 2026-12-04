@@ -1,5 +1,5 @@
 use quittance_core::{Receipt, validate_receipt};
-use quittance_mailer::build_receipt_email;
+use quittance_mailer::{BlindCopy, build_receipt_email};
 use quittance_signature::load_signature;
 use quittance_template::{IssueDetails, render_html};
 
@@ -55,7 +55,7 @@ impl ReceiptService<'_> {
         let pdf_renderer = self.delivery.pdf_renderer(delivery_config.chrome_path())?;
         let mailer = self.delivery.mailer(delivery_config.smtp())?;
         let pdf = pdf_renderer.render(&rendered.html)?;
-        let email = build_receipt_email(&rendered.receipt, pdf)?;
+        let email = build_receipt_email(&rendered.receipt, pdf, BlindCopy::Landlord)?;
         let attachment = email.attachment();
         self.sent_pdf_archive
             .store(attachment.file_name(), attachment.content())
@@ -416,11 +416,12 @@ mod tests {
         .unwrap();
         let receipt =
             validate_receipt(landlord, sample_payload().into_receipt_input().unwrap()).unwrap();
-        let expected_email = build_receipt_email(&receipt, FAKE_PDF.to_vec()).unwrap();
+        let expected_email =
+            build_receipt_email(&receipt, FAKE_PDF.to_vec(), BlindCopy::Landlord).unwrap();
         assert_eq!(harness.sent_emails(), [expected_email]);
         let email = &harness.sent_emails()[0];
         assert_eq!(email.recipient().email(), "jeanne.martin@example.fr");
-        assert_eq!(email.blind_copy(), "paul.durand@example.fr");
+        assert_eq!(email.blind_copy(), Some("paul.durand@example.fr"));
     }
 
     #[test]

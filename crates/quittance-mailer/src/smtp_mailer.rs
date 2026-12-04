@@ -66,7 +66,10 @@ fn to_lettre_message(email: &ReceiptEmail) -> Result<Message, MailError> {
         .message_id(Some(message_id))
         .from(sender)
         .to(to_mailbox(email.recipient())?)
-        .bcc(Mailbox::new(None, parse_address(email.blind_copy())?))
+        .bcc(Mailbox::new(
+            None,
+            parse_address(email.blind_copy().unwrap_or_default())?,
+        ))
         .subject(email.subject())
         .multipart(
             MultiPart::mixed()
@@ -100,13 +103,17 @@ mod tests {
     use time::macros::date;
 
     use super::*;
-    use crate::build_receipt_email;
     use crate::config::variable_names;
+    use crate::{BlindCopy, build_receipt_email};
 
     const LANDLORD_EMAIL: &str = "paul.durand@example.fr";
     const TENANT_EMAIL: &str = "jeanne.martin@example.fr";
 
     fn sample_email() -> ReceiptEmail {
+        sample_email_with(BlindCopy::Landlord)
+    }
+
+    fn sample_email_with(blind_copy: BlindCopy) -> ReceiptEmail {
         let landlord =
             Party::new("Paul Durand", "3 avenue Foch, 69006 Lyon", LANDLORD_EMAIL).unwrap();
         let input = ReceiptInput {
@@ -121,7 +128,7 @@ mod tests {
             payment_date: date!(2026 - 10 - 05),
         };
         let receipt = validate_receipt(landlord, input).unwrap();
-        build_receipt_email(&receipt, b"%PDF-1.7 quittance".to_vec()).unwrap()
+        build_receipt_email(&receipt, b"%PDF-1.7 quittance".to_vec(), blind_copy).unwrap()
     }
 
     fn config_with_security(security: &str) -> SmtpConfig {
@@ -153,8 +160,8 @@ mod tests {
     }
 
     #[test]
-    fn given_receipt_email_when_converting_then_envelope_targets_tenant_and_landlord() {
-        let email = sample_email();
+    fn given_landlord_blind_copy_when_converting_then_envelope_targets_tenant_and_landlord() {
+        let email = sample_email_with(BlindCopy::Landlord);
 
         let message = to_lettre_message(&email).unwrap();
 
@@ -169,6 +176,21 @@ mod tests {
             message.envelope().from().map(|address| address.as_ref()),
             Some(LANDLORD_EMAIL)
         );
+    }
+
+    #[test]
+    fn given_no_blind_copy_when_converting_then_envelope_targets_only_tenant() {
+        let email = sample_email_with(BlindCopy::None);
+
+        let message = to_lettre_message(&email).unwrap();
+
+        let recipients: Vec<&str> = message
+            .envelope()
+            .to()
+            .iter()
+            .map(|address| address.as_ref())
+            .collect();
+        assert_eq!(recipients, [TENANT_EMAIL]);
     }
 
     #[test]
