@@ -7,14 +7,15 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 pub enum BlindCopyPayload {
     Landlord,
-    None,
+    #[serde(rename = "none")]
+    Omitted,
 }
 
 impl From<BlindCopyPayload> for BlindCopy {
     fn from(payload: BlindCopyPayload) -> Self {
         match payload {
             BlindCopyPayload::Landlord => BlindCopy::Landlord,
-            BlindCopyPayload::None => BlindCopy::None,
+            BlindCopyPayload::Omitted => BlindCopy::Omitted,
         }
     }
 }
@@ -28,7 +29,7 @@ mod tests {
     fn given_each_ui_value_when_deserializing_then_matching_choice_is_read() {
         let ui_values = [
             ("\"landlord\"", BlindCopyPayload::Landlord),
-            ("\"none\"", BlindCopyPayload::None),
+            ("\"none\"", BlindCopyPayload::Omitted),
         ];
 
         for (json, expected) in ui_values {
@@ -51,7 +52,7 @@ mod tests {
     fn given_each_payload_when_converting_then_mailer_receives_the_same_choice() {
         let choices = [
             (BlindCopyPayload::Landlord, BlindCopy::Landlord),
-            (BlindCopyPayload::None, BlindCopy::None),
+            (BlindCopyPayload::Omitted, BlindCopy::Omitted),
         ];
 
         for (payload, expected) in choices {

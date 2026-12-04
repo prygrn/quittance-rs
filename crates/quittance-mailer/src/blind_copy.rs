@@ -4,5 +4,5 @@ pub enum BlindCopy {
     /// Copie cachée au bailleur, qui la garde pour ses archives.
     Landlord,
     /// Aucune copie cachée : le dossier des envois du bailleur suffit à l'archivage.
-    None,
+    Omitted,
 }

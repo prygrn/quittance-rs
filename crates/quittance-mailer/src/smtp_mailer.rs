@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn given_no_blind_copy_when_converting_then_envelope_targets_only_tenant() {
-        let email = sample_email_with(BlindCopy::None);
+        let email = sample_email_with(BlindCopy::Omitted);
 
         let message = to_lettre_message(&email).unwrap();
 

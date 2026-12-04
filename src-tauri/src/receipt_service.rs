@@ -156,7 +156,7 @@ mod tests {
 
         /// Envoi avec la case de copie cachée décochée, comme à l'ouverture de l'écran.
         fn send(&self, input: ReceiptInputPayload) -> Result<(), CommandError> {
-            self.send_with_blind_copy(input, BlindCopy::None)
+            self.send_with_blind_copy(input, BlindCopy::Omitted)
         }
 
         fn send_with_blind_copy(
@@ -450,7 +450,7 @@ mod tests {
         let harness = Harness::new();
 
         harness
-            .send_with_blind_copy(sample_payload(), BlindCopy::None)
+            .send_with_blind_copy(sample_payload(), BlindCopy::Omitted)
             .unwrap();
 
         let emails = harness.sent_emails();
@@ -498,7 +498,7 @@ mod tests {
                 STANDARD_TEMPLATE_ID,
                 sample_payload(),
                 "2026-10-32".to_owned(),
-                BlindCopy::None,
+                BlindCopy::Omitted,
             )
         });
 
@@ -601,7 +601,7 @@ mod tests {
                 "fancy",
                 sample_payload(),
                 ISSUE_DATE.to_owned(),
-                BlindCopy::None,
+                BlindCopy::Omitted,
             )
         });
 

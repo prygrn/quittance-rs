@@ -139,7 +139,7 @@ pub fn build_receipt_email(
         recipient: EmailContact::from_party(tenant),
         blind_copy: match blind_copy {
             BlindCopy::Landlord => Some(landlord.email().to_owned()),
-            BlindCopy::None => None,
+            BlindCopy::Omitted => None,
         },
         subject: format!("{} {period_label}", wording::SUBJECT_PREFIX),
         body: format!(
@@ -243,7 +243,8 @@ mod tests {
     fn given_no_blind_copy_when_building_email_then_nobody_is_blind_copied() {
         let receipt = sample_october_receipt();
 
-        let email = build_receipt_email(&receipt, PDF_CONTENT.to_vec(), BlindCopy::None).unwrap();
+        let email =
+            build_receipt_email(&receipt, PDF_CONTENT.to_vec(), BlindCopy::Omitted).unwrap();
 
         assert_eq!(email.blind_copy(), None);
     }

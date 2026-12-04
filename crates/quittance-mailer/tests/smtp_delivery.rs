@@ -144,7 +144,7 @@ fn given_landlord_blind_copy_when_sending_through_smtp_then_landlord_receives_bl
 fn given_no_blind_copy_when_sending_through_smtp_then_nobody_receives_blind_copy() {
     let tenant_email = unique_tenant_email("no-blind-copy");
 
-    let message_id = send_october_receipt_with(&tenant_email, BlindCopy::None);
+    let message_id = send_october_receipt_with(&tenant_email, BlindCopy::Omitted);
 
     let message = get_mailpit_resource(&format!("/api/v1/message/{message_id}"));
     assert_eq!(array_field(&message, "Bcc"), "");
