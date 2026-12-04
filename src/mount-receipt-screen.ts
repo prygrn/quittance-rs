@@ -55,8 +55,8 @@ type PeriodBounds = Pick<ReceiptFormValues, "periodStart" | "periodEnd">;
 /**
  * Branche l'écran de quittance sur le balisage de `index.html` présent dans `root`,
  * puis charge la liste des modèles et celle des fiches locataire. La promesse se résout
- * une fois ces listes affichées. `now` fournit l'instant du montage, dont le mois local
- * préremplit la période.
+ * une fois ces listes affichées. `now` fournit l'instant courant, dont le mois local
+ * préremplit la période au montage et après l'échec du chargement d'une fiche.
  */
 export async function mountReceiptScreen(options: {
   readonly root: ParentNode;
@@ -76,11 +76,14 @@ export async function mountReceiptScreen(options: {
     tenantProfileState: IDLE_TENANT_PROFILE_STATE,
     periodMode: "month",
   };
-  showMonthPeriodOptions({
-    monthSelect: elements.periodMonthSelect,
-    yearSelect: elements.periodYearSelect,
-    currentMonth: localCalendarMonth(options.now()),
-  });
+  const showCurrentMonth = (): void => {
+    showMonthPeriodOptions({
+      monthSelect: elements.periodMonthSelect,
+      yearSelect: elements.periodYearSelect,
+      currentMonth: localCalendarMonth(options.now()),
+    });
+  };
+  showCurrentMonth();
 
   // Bornes du mois choisi, au format jj/mm/aaaa des champs de la période.
   const chosenMonthBounds = (): PeriodBounds => {
@@ -218,12 +221,14 @@ export async function mountReceiptScreen(options: {
     });
     elements.templateSelect.value = model.templates[0]?.id ?? "";
     elements.tenantProfileSelect.value = "";
+    showCurrentMonth();
     update({
       screenState: nextScreenState(model.screenState, { type: "formEdited" }),
       fieldErrors: null,
       validatedAction: "preview",
       isPreviewStale: false,
       tenantProfileState: { status: "failed", code },
+      periodMode: "month",
     });
   };
 
