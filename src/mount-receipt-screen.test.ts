@@ -1897,6 +1897,22 @@ describe("mountReceiptScreen: blind copy", () => {
     expect(plainText("send-success")).not.toContain(BLIND_COPY_NOTICE);
   });
 
+  it("keeps the blind copy notice of a sent receipt when a send request is ignored", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+    await sendPreviewedReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("retry-button");
+
+    // Assert
+    expect(fake.sendCalls).toHaveLength(1);
+    expect(plainText("send-success")).toContain(BLIND_COPY_NOTICE);
+  });
+
   it("retries a failed send with the option as checked at retry time", async () => {
     // Arrange
     vi.spyOn(console, "error").mockImplementation(() => undefined);
