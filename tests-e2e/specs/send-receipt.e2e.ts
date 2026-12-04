@@ -28,9 +28,10 @@ describe("sending a receipt", () => {
     assert.ok(previewHtml !== null, "the preview frame should hold the receipt HTML");
     [
       entries.tenantName,
-      entries.tenantAddress,
+      `${entries.tenantStreet}<br>${entries.tenantPostalCode} ${entries.tenantCity}`,
       entries.tenantEmail,
-      entries.propertyAddress,
+      `${entries.propertyStreet}<br>${entries.propertyPostalCode} ${entries.propertyCity}`,
+      `sis ${entries.propertyStreet}, ${entries.propertyPostalCode} ${entries.propertyCity},`,
       entries.periodStart,
       entries.periodEnd,
       entries.paymentDate,
@@ -38,6 +39,7 @@ describe("sending a receipt", () => {
       SAMPLE_RECEIPT.expectedCharges,
       SAMPLE_RECEIPT.expectedTotal,
       TEST_LANDLORD.name,
+      `${TEST_LANDLORD.street}<br>${TEST_LANDLORD.postalCode} ${TEST_LANDLORD.city}`,
     ].forEach((expected) => {
       assert.ok(previewHtml.includes(expected), `the preview should show ${expected}`);
     });

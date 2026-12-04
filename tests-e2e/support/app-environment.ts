@@ -25,7 +25,8 @@ function requireChromePath(): string {
 export function appEnvironment(): Readonly<Record<string, string>> {
   return {
     LANDLORD_NAME: TEST_LANDLORD.name,
-    LANDLORD_ADDRESS: TEST_LANDLORD.address,
+    LANDLORD_ADDRESS: TEST_LANDLORD.street,
+    LANDLORD_POSTAL_CODE: TEST_LANDLORD.postalCode,
     LANDLORD_EMAIL: TEST_LANDLORD.email,
     LANDLORD_CITY: TEST_LANDLORD.city,
     SIGNATURE_PATH,

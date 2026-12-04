@@ -3,9 +3,13 @@ import { RECEIPT_FORM_FIELD_IDS } from "./receipt-form-field-ids";
 /** Saisie du formulaire telle qu'un utilisateur la tape : dates en jj/mm/aaaa, montants en euros. */
 export interface ReceiptFormEntries {
   readonly tenantName: string;
-  readonly tenantAddress: string;
+  readonly tenantStreet: string;
+  readonly tenantPostalCode: string;
+  readonly tenantCity: string;
   readonly tenantEmail: string;
-  readonly propertyAddress: string;
+  readonly propertyStreet: string;
+  readonly propertyPostalCode: string;
+  readonly propertyCity: string;
   readonly periodStart: string;
   readonly periodEnd: string;
   readonly rentAmount: string;
