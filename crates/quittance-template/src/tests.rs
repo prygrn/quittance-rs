@@ -1,12 +1,14 @@
 use french_amount_words::{MAX_VALUE, euro_amount_to_words};
-use quittance_core::{Receipt, ReceiptInput};
+use quittance_core::{AddressInput, Receipt, ReceiptInput};
 use time::macros::date;
 
 use crate::test_support::{
-    CHARGES_CENTS, ISSUE_PLACE, LANDLORD_ADDRESS, LANDLORD_EMAIL, LANDLORD_NAME, PROPERTY_ADDRESS,
-    RENT_CENTS, SIGNATURE_DATA_URI, STANDARD_TEMPLATE_ID, TENANT_ADDRESS, TENANT_EMAIL,
-    TENANT_NAME, issue_on, receipt_from, receipt_with_amounts, receipt_with_landlord,
-    render_standard, sample_input, sample_issue, sample_receipt,
+    CHARGES_CENTS, ISSUE_PLACE, LANDLORD_CITY, LANDLORD_EMAIL, LANDLORD_NAME, LANDLORD_POSTAL_CODE,
+    LANDLORD_STREET, PROPERTY_CITY, PROPERTY_POSTAL_CODE, PROPERTY_STREET, RENT_CENTS,
+    SIGNATURE_DATA_URI, STANDARD_TEMPLATE_ID, TENANT_CITY, TENANT_EMAIL, TENANT_NAME,
+    TENANT_POSTAL_CODE, TENANT_STREET, address, issue_on, landlord_address, property_address,
+    receipt_from, receipt_with_amounts, receipt_with_landlord, render_standard, sample_input,
+    sample_issue, sample_receipt, tenant_address,
 };
 use crate::{IssueDetails, TemplateError, TemplateInfo, list_templates, render_html};
 
@@ -141,7 +143,7 @@ fn given_each_listed_template_when_rendering_then_rendering_succeeds() {
 }
 
 #[test]
-fn given_receipt_when_rendering_standard_then_parties_and_property_appear() {
+fn given_receipt_when_rendering_standard_then_parties_appear() {
     // Arrange
     let receipt = sample_receipt();
 
@@ -149,15 +151,43 @@ fn given_receipt_when_rendering_standard_then_parties_and_property_appear() {
     let html = render_standard(&receipt);
 
     // Assert
-    for expected in [
-        LANDLORD_NAME,
-        LANDLORD_ADDRESS,
-        TENANT_NAME,
-        TENANT_ADDRESS,
-        PROPERTY_ADDRESS,
-    ] {
+    for expected in [LANDLORD_NAME, TENANT_NAME] {
         assert!(html.contains(expected), "missing `{expected}`");
     }
+}
+
+#[test]
+fn given_receipt_when_rendering_standard_then_each_address_shows_its_street_above_postal_code_and_city()
+ {
+    // Arrange
+    let receipt = sample_receipt();
+
+    // Act
+    let html = render_standard(&receipt);
+
+    // Assert
+    for (street, postal_code, city) in [
+        (LANDLORD_STREET, LANDLORD_POSTAL_CODE, LANDLORD_CITY),
+        (TENANT_STREET, TENANT_POSTAL_CODE, TENANT_CITY),
+        (PROPERTY_STREET, PROPERTY_POSTAL_CODE, PROPERTY_CITY),
+    ] {
+        let expected = format!("{street}<br>{postal_code} {city}");
+        assert!(html.contains(&expected), "missing `{expected}`");
+    }
+}
+
+#[test]
+fn given_receipt_when_rendering_standard_then_statement_writes_property_address_on_one_line() {
+    // Arrange
+    let receipt = sample_receipt();
+
+    // Act
+    let html = render_standard(&receipt);
+
+    // Assert
+    let expected =
+        format!("pour le logement sis {PROPERTY_STREET}, {PROPERTY_POSTAL_CODE} {PROPERTY_CITY},");
+    assert!(html.contains(&expected), "missing `{expected}`");
 }
 
 #[test]
@@ -237,7 +267,11 @@ fn given_markup_in_user_input_when_rendering_then_it_is_escaped() {
     // Arrange
     let receipt = receipt_from(ReceiptInput {
         tenant_name: "<script>alert(1)</script>".to_owned(),
-        property_address: "<b>12 rue des Lilas</b>".to_owned(),
+        property_address: address(
+            "<b>12 rue des Lilas</b>",
+            PROPERTY_POSTAL_CODE,
+            PROPERTY_CITY,
+        ),
         ..sample_input()
     });
 
@@ -484,20 +518,45 @@ fn given_markup_in_each_text_field_when_rendering_then_no_script_is_injected() {
     // Arrange
     let mut receipts = Vec::new();
     for injection in MARKUP_INJECTIONS {
-        receipts.push(receipt_with_landlord(injection, LANDLORD_ADDRESS));
-        receipts.push(receipt_with_landlord(LANDLORD_NAME, injection));
+        let injected_street = |address: AddressInput| AddressInput {
+            street: injection.to_owned(),
+            ..address
+        };
+        let injected_city = |address: AddressInput| AddressInput {
+            city: injection.to_owned(),
+            ..address
+        };
+        receipts.push(receipt_with_landlord(injection, &landlord_address()));
+        receipts.push(receipt_with_landlord(
+            LANDLORD_NAME,
+            &injected_street(landlord_address()),
+        ));
+        receipts.push(receipt_with_landlord(
+            LANDLORD_NAME,
+            &injected_city(landlord_address()),
+        ));
         receipts.push(receipt_from(ReceiptInput {
             tenant_name: injection.to_owned(),
             ..sample_input()
         }));
-        receipts.push(receipt_from(ReceiptInput {
-            tenant_address: injection.to_owned(),
-            ..sample_input()
-        }));
-        receipts.push(receipt_from(ReceiptInput {
-            property_address: injection.to_owned(),
-            ..sample_input()
-        }));
+        for tenant_address in [
+            injected_street(tenant_address()),
+            injected_city(tenant_address()),
+        ] {
+            receipts.push(receipt_from(ReceiptInput {
+                tenant_address,
+                ..sample_input()
+            }));
+        }
+        for property_address in [
+            injected_street(property_address()),
+            injected_city(property_address()),
+        ] {
+            receipts.push(receipt_from(ReceiptInput {
+                property_address,
+                ..sample_input()
+            }));
+        }
     }
 
     // Act

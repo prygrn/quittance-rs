@@ -19,8 +19,8 @@ pub enum AddressError {
 pub enum PartyError {
     #[error("party name is missing")]
     MissingName,
-    #[error("party address is missing")]
-    MissingAddress,
+    #[error("party address is invalid: {0}")]
+    InvalidAddress(#[from] AddressError),
     #[error("party email is missing")]
     MissingEmail,
     #[error("party email `{0}` is not a valid address")]
@@ -32,8 +32,8 @@ pub enum PartyError {
 pub enum ReceiptError {
     #[error("invalid tenant: {0}")]
     InvalidTenant(#[from] PartyError),
-    #[error("property address is missing")]
-    MissingPropertyAddress,
+    #[error("property address is invalid: {0}")]
+    InvalidPropertyAddress(AddressError),
     #[error("rent period starts on {start} after it ends on {end}")]
     InvertedPeriod { start: Date, end: Date },
     #[error("total of rent ({rent_cents} cents) and charges ({charges_cents} cents) overflows")]

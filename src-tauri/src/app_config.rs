@@ -4,15 +4,18 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use quittance_core::{Party, PartyError};
+use quittance_core::{AddressInput, Party, PartyError};
 use quittance_mailer::{MailError, SmtpConfig};
 
 /// Noms des variables de configuration propres à l'application ; celles du serveur SMTP
 /// sont lues par `quittance-mailer`.
 pub(crate) mod variable_names {
     pub const LANDLORD_NAME: &str = "LANDLORD_NAME";
+    /// Numéro et rue du bailleur.
     pub const LANDLORD_ADDRESS: &str = "LANDLORD_ADDRESS";
+    pub const LANDLORD_POSTAL_CODE: &str = "LANDLORD_POSTAL_CODE";
     pub const LANDLORD_EMAIL: &str = "LANDLORD_EMAIL";
+    /// Ville du bailleur, qui est aussi le lieu de la mention « Fait à …, le … ».
     pub const LANDLORD_CITY: &str = "LANDLORD_CITY";
     pub const SIGNATURE_PATH: &str = "SIGNATURE_PATH";
     pub const CHROME_PATH: &str = "CHROME_PATH";
@@ -100,11 +103,10 @@ impl Error for ConfigError {
 }
 
 /// Configuration nécessaire pour établir une quittance, donc pour l'aperçu : bailleur,
-/// lieu d'émission et signature.
+/// dont la ville est le lieu d'émission, et signature.
 #[derive(Debug, Clone)]
 pub struct ReceiptConfig {
     landlord: Party,
-    issue_place: String,
     signature_path: PathBuf,
 }
 
@@ -112,15 +114,20 @@ impl ReceiptConfig {
     /// Lit la configuration depuis une table de variables, sans accéder elle-même à
     /// l'environnement du processus. Les valeurs sont trimées ; une valeur vide est absente.
     pub fn from_variables(variables: &HashMap<String, String>) -> Result<Self, ConfigError> {
+        let landlord_address = AddressInput {
+            street: required_value(variables, variable_names::LANDLORD_ADDRESS)?.to_owned(),
+            postal_code: required_value(variables, variable_names::LANDLORD_POSTAL_CODE)?
+                .to_owned(),
+            city: required_value(variables, variable_names::LANDLORD_CITY)?.to_owned(),
+        };
         let landlord = Party::new(
             required_value(variables, variable_names::LANDLORD_NAME)?,
-            required_value(variables, variable_names::LANDLORD_ADDRESS)?,
+            &landlord_address,
             required_value(variables, variable_names::LANDLORD_EMAIL)?,
         )
         .map_err(ConfigError::InvalidLandlord)?;
         Ok(Self {
             landlord,
-            issue_place: required_value(variables, variable_names::LANDLORD_CITY)?.to_owned(),
             signature_path: PathBuf::from(required_value(
                 variables,
                 variable_names::SIGNATURE_PATH,
@@ -133,9 +140,9 @@ impl ReceiptConfig {
         &self.landlord
     }
 
-    /// Lieu de la mention « Fait à …, le … » (`LANDLORD_CITY`).
+    /// Lieu de la mention « Fait à …, le … » : la ville du bailleur (`LANDLORD_CITY`).
     pub fn issue_place(&self) -> &str {
-        &self.issue_place
+        self.landlord.address().city()
     }
 
     pub fn signature_path(&self) -> &Path {
@@ -182,8 +189,10 @@ fn required_value<'map>(
 
 #[cfg(test)]
 mod tests {
+    use quittance_core::{Address, AddressError};
+
     use super::*;
-    use crate::test_support::{complete_variables, signature_fixture_path};
+    use crate::test_support::{complete_variables, landlord_address_input, signature_fixture_path};
 
     const DELIVERY_VARIABLES: [&str; 6] = [
         variable_names::CHROME_PATH,
@@ -221,7 +230,10 @@ mod tests {
         let config = ReceiptConfig::from_variables(&complete_variables()).unwrap();
 
         assert_eq!(config.landlord().name(), "Paul Durand");
-        assert_eq!(config.landlord().address(), "3 avenue Foch, 69006 Lyon");
+        assert_eq!(
+            config.landlord().address(),
+            &Address::new(&landlord_address_input()).unwrap()
+        );
         assert_eq!(config.landlord().email(), "paul.durand@example.fr");
         assert_eq!(config.issue_place(), "Lyon");
         assert_eq!(config.signature_path(), signature_fixture_path());
@@ -246,10 +258,23 @@ mod tests {
     }
 
     #[test]
+    fn given_landlord_city_when_loading_receipt_config_then_it_is_also_the_issue_place() {
+        let config = ReceiptConfig::from_variables(&variables_with(
+            variable_names::LANDLORD_CITY,
+            "Villeurbanne",
+        ))
+        .unwrap();
+
+        assert_eq!(config.landlord().address().city(), "Villeurbanne");
+        assert_eq!(config.issue_place(), "Villeurbanne");
+    }
+
+    #[test]
     fn given_each_receipt_variable_absent_when_loading_receipt_config_then_it_is_missing() {
         let required_variables = [
             variable_names::LANDLORD_NAME,
             variable_names::LANDLORD_ADDRESS,
+            variable_names::LANDLORD_POSTAL_CODE,
             variable_names::LANDLORD_EMAIL,
             variable_names::LANDLORD_CITY,
             variable_names::SIGNATURE_PATH,
@@ -285,6 +310,24 @@ mod tests {
             result,
             Err(ConfigError::InvalidLandlord(PartyError::InvalidEmail(_)))
         ));
+    }
+
+    #[test]
+    fn given_malformed_landlord_postal_code_when_loading_receipt_config_then_landlord_is_invalid() {
+        let result = ReceiptConfig::from_variables(&variables_with(
+            variable_names::LANDLORD_POSTAL_CODE,
+            "6900",
+        ));
+
+        assert!(
+            matches!(
+                &result,
+                Err(ConfigError::InvalidLandlord(PartyError::InvalidAddress(
+                    AddressError::InvalidPostalCode(postal_code)
+                ))) if postal_code == "6900"
+            ),
+            "got {result:?}"
+        );
     }
 
     // Configuration de l'envoi

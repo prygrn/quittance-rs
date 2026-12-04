@@ -1,15 +1,15 @@
 use time::Date;
 
-use crate::{Money, Party, ReceiptError, RentPeriod};
+use crate::{Address, AddressInput, Money, Party, ReceiptError, RentPeriod};
 
 /// Saisie du formulaire, déjà typée par l'UI (centimes, dates).
 /// Le core en vérifie la cohérence avant de produire un [`Receipt`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReceiptInput {
     pub tenant_name: String,
-    pub tenant_address: String,
+    pub tenant_address: AddressInput,
     pub tenant_email: String,
-    pub property_address: String,
+    pub property_address: AddressInput,
     pub period_start: Date,
     pub period_end: Date,
     pub rent_cents: u64,
@@ -22,7 +22,7 @@ pub struct ReceiptInput {
 pub struct Receipt {
     landlord: Party,
     tenant: Party,
-    property_address: String,
+    property_address: Address,
     period: RentPeriod,
     rent: Money,
     charges: Money,
@@ -38,7 +38,7 @@ impl Receipt {
         &self.tenant
     }
 
-    pub fn property_address(&self) -> &str {
+    pub fn property_address(&self) -> &Address {
         &self.property_address
     }
 
@@ -70,10 +70,8 @@ pub fn validate_receipt(landlord: Party, input: ReceiptInput) -> Result<Receipt,
         &input.tenant_address,
         &input.tenant_email,
     )?;
-    let property_address = input.property_address.trim();
-    if property_address.is_empty() {
-        return Err(ReceiptError::MissingPropertyAddress);
-    }
+    let property_address = Address::new(&input.property_address)
+        .map_err(|_| -> ReceiptError { todo!("report the invalid property address") })?;
     let period = RentPeriod::new(input.period_start, input.period_end)?;
     if input.rent_cents.checked_add(input.charges_cents).is_none() {
         return Err(ReceiptError::TotalOverflow {
@@ -84,7 +82,7 @@ pub fn validate_receipt(landlord: Party, input: ReceiptInput) -> Result<Receipt,
     Ok(Receipt {
         landlord,
         tenant,
-        property_address: property_address.to_owned(),
+        property_address,
         period,
         rent: Money::from_cents(input.rent_cents),
         charges: Money::from_cents(input.charges_cents),
@@ -97,12 +95,28 @@ mod tests {
     use time::macros::date;
 
     use super::*;
-    use crate::PartyError;
+    use crate::{AddressError, PartyError};
+
+    fn address(street: &str, postal_code: &str, city: &str) -> AddressInput {
+        AddressInput {
+            street: street.to_owned(),
+            postal_code: postal_code.to_owned(),
+            city: city.to_owned(),
+        }
+    }
+
+    fn tenant_address() -> AddressInput {
+        address("8 rue Victor Hugo", "75011", "Paris")
+    }
+
+    fn property_address() -> AddressInput {
+        address("12 rue des Lilas", "75011", "Paris")
+    }
 
     fn sample_landlord() -> Party {
         Party::new(
             "Paul Durand",
-            "3 avenue Foch, 69006 Lyon",
+            &address("3 avenue Foch", "69006", "Lyon"),
             "paul.durand@example.fr",
         )
         .unwrap()
@@ -111,9 +125,9 @@ mod tests {
     fn sample_input() -> ReceiptInput {
         ReceiptInput {
             tenant_name: "Jeanne Martin".to_owned(),
-            tenant_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+            tenant_address: tenant_address(),
             tenant_email: "jeanne.martin@example.fr".to_owned(),
-            property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+            property_address: property_address(),
             period_start: date!(2026 - 10 - 01),
             period_end: date!(2026 - 10 - 31),
             rent_cents: 65_000,
@@ -130,9 +144,15 @@ mod tests {
 
         assert_eq!(receipt.landlord(), &landlord);
         assert_eq!(receipt.tenant().name(), "Jeanne Martin");
-        assert_eq!(receipt.tenant().address(), "12 rue des Lilas, 75011 Paris");
+        assert_eq!(
+            receipt.tenant().address(),
+            &Address::new(&tenant_address()).unwrap()
+        );
         assert_eq!(receipt.tenant().email(), "jeanne.martin@example.fr");
-        assert_eq!(receipt.property_address(), "12 rue des Lilas, 75011 Paris");
+        assert_eq!(
+            receipt.property_address(),
+            &Address::new(&property_address()).unwrap()
+        );
         assert_eq!(receipt.period().start(), date!(2026 - 10 - 01));
         assert_eq!(receipt.period().end(), date!(2026 - 10 - 31));
         assert_eq!(receipt.rent(), Money::from_cents(65_000));
@@ -152,7 +172,7 @@ mod tests {
         let input = ReceiptInput {
             tenant_name: "  Jeanne Martin ".to_owned(),
             tenant_email: " jeanne.martin@example.fr\n".to_owned(),
-            property_address: "\t12 rue des Lilas, 75011 Paris  ".to_owned(),
+            property_address: address("\t12 rue des Lilas  ", " 75011", "Paris\n"),
             ..sample_input()
         };
 
@@ -160,7 +180,10 @@ mod tests {
 
         assert_eq!(receipt.tenant().name(), "Jeanne Martin");
         assert_eq!(receipt.tenant().email(), "jeanne.martin@example.fr");
-        assert_eq!(receipt.property_address(), "12 rue des Lilas, 75011 Paris");
+        assert_eq!(
+            receipt.property_address(),
+            &Address::new(&property_address()).unwrap()
+        );
     }
 
     #[test]
@@ -229,15 +252,32 @@ mod tests {
     }
 
     #[test]
-    fn given_blank_property_address_when_validating_then_property_address_is_missing() {
-        let input = ReceiptInput {
-            property_address: "  ".to_owned(),
-            ..sample_input()
-        };
+    fn given_invalid_property_address_when_validating_then_property_address_is_invalid() {
+        let invalid_addresses = [
+            (address("  ", "75011", "Paris"), AddressError::MissingStreet),
+            (
+                address("12 rue des Lilas", "750", "Paris"),
+                AddressError::InvalidPostalCode("750".to_owned()),
+            ),
+            (
+                address("12 rue des Lilas", "75011", ""),
+                AddressError::MissingCity,
+            ),
+        ];
 
-        let result = validate_receipt(sample_landlord(), input);
+        for (invalid_address, expected_error) in invalid_addresses {
+            let input = ReceiptInput {
+                property_address: invalid_address,
+                ..sample_input()
+            };
 
-        assert_eq!(result, Err(ReceiptError::MissingPropertyAddress));
+            let result = validate_receipt(sample_landlord(), input);
+
+            assert_eq!(
+                result,
+                Err(ReceiptError::InvalidPropertyAddress(expected_error))
+            );
+        }
     }
 
     #[test]
@@ -256,9 +296,9 @@ mod tests {
     }
 
     #[test]
-    fn given_blank_tenant_address_when_validating_then_tenant_address_is_missing() {
+    fn given_invalid_tenant_address_when_validating_then_tenant_address_is_invalid() {
         let input = ReceiptInput {
-            tenant_address: " ".to_owned(),
+            tenant_address: address("8 rue Victor Hugo", "75011", " "),
             ..sample_input()
         };
 
@@ -266,7 +306,9 @@ mod tests {
 
         assert_eq!(
             result,
-            Err(ReceiptError::InvalidTenant(PartyError::MissingAddress))
+            Err(ReceiptError::InvalidTenant(PartyError::InvalidAddress(
+                AddressError::MissingCity
+            )))
         );
     }
 

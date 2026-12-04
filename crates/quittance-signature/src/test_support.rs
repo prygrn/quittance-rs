@@ -10,7 +10,7 @@ use image::codecs::jpeg::JpegEncoder;
 use image::{
     DynamicImage, ExtendedColorType, ImageEncoder, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage,
 };
-use quittance_core::{Date, Party, Receipt, ReceiptInput, validate_receipt};
+use quittance_core::{AddressInput, Date, Party, Receipt, ReceiptInput, validate_receipt};
 
 use crate::{ProtectedSignature, SignatureImage, load_signature};
 
@@ -105,15 +105,27 @@ pub(crate) fn date(year: i32, month: u8, day: u8) -> Date {
 pub(crate) fn receipt_for(tenant_name: &str, period_start: Date, period_end: Date) -> Receipt {
     let landlord = Party::new(
         "Paul Durand",
-        "3 avenue Foch, 69006 Lyon",
+        &AddressInput {
+            street: "3 avenue Foch".to_owned(),
+            postal_code: "69006".to_owned(),
+            city: "Lyon".to_owned(),
+        },
         "paul.durand@example.fr",
     )
     .unwrap();
     let input = ReceiptInput {
         tenant_name: tenant_name.to_owned(),
-        tenant_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+        tenant_address: AddressInput {
+            street: "12 rue des Lilas".to_owned(),
+            postal_code: "75011".to_owned(),
+            city: "Paris".to_owned(),
+        },
         tenant_email: "locataire@example.fr".to_owned(),
-        property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+        property_address: AddressInput {
+            street: "12 rue des Lilas".to_owned(),
+            postal_code: "75011".to_owned(),
+            city: "Paris".to_owned(),
+        },
         period_start,
         period_end,
         rent_cents: 65_000,

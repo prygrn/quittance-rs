@@ -40,12 +40,12 @@ pub fn render_html(
         .map_err(rendering_failure)?
         .render(context! {
             landlord_name => landlord.name(),
-            landlord_address => landlord.address(),
+            landlord_address => landlord.address().street(),
             landlord_email => landlord.email(),
             tenant_name => tenant.name(),
-            tenant_address => tenant.address(),
+            tenant_address => tenant.address().street(),
             tenant_email => tenant.email(),
-            property_address => receipt.property_address(),
+            property_address => receipt.property_address().street(),
             period_start => generated_text(formatted_date(receipt.period().start())),
             period_end => generated_text(formatted_date(receipt.period().end())),
             payment_date => generated_text(formatted_date(receipt.payment_date())),

@@ -1,5 +1,6 @@
 //! Format TOML d'un fichier de fiche, montants en euros à la française.
 
+use quittance_core::AddressInput;
 use serde::{Deserialize, Serialize};
 
 use crate::french_amount::{formatted_amount, parsed_amount};
@@ -26,9 +27,9 @@ pub(crate) fn profile_toml(profile: &TenantProfile) -> Result<String, toml::ser:
     toml::to_string(&TenantProfileFile {
         template_id: profile.template_id().to_owned(),
         tenant_name: profile.tenant().name().to_owned(),
-        tenant_address: profile.tenant().address().to_owned(),
+        tenant_address: profile.tenant().address().street().to_owned(),
         tenant_email: profile.tenant().email().to_owned(),
-        property_address: profile.property_address().to_owned(),
+        property_address: profile.property_address().street().to_owned(),
         rent: formatted_amount(profile.rent().cents()),
         charges: formatted_amount(profile.charges().cents()),
     })
@@ -55,9 +56,17 @@ pub(crate) fn profile_from_toml(
         charges_cents: parsed_amount("charges", &file.charges).map_err(invalid)?,
         template_id: file.template_id,
         tenant_name: file.tenant_name,
-        tenant_address: file.tenant_address,
+        tenant_address: AddressInput {
+            street: file.tenant_address,
+            postal_code: String::new(),
+            city: String::new(),
+        },
         tenant_email: file.tenant_email,
-        property_address: file.property_address,
+        property_address: AddressInput {
+            street: file.property_address,
+            postal_code: String::new(),
+            city: String::new(),
+        },
     };
     let profile = TenantProfile::new(fields, known_template_ids).map_err(invalid)?;
     if profile.id() != id {
@@ -72,7 +81,7 @@ pub(crate) fn profile_from_toml(
 
 #[cfg(test)]
 mod tests {
-    use quittance_core::PartyError;
+    use quittance_core::{AddressError, PartyError};
 
     use super::*;
     use crate::TenantProfileError;
@@ -118,11 +127,23 @@ mod tests {
             ("invalid TOML", "tenant_name = \"Jeanne".to_owned()),
             (
                 "unknown key",
-                format!("{SAMPLE_TOML}deposit = \"1300,00\"\n"),
+                format!("deposit = \"1300,00\"\n{SAMPLE_TOML}"),
+            ),
+            (
+                "unknown address key",
+                SAMPLE_TOML.replacen(
+                    "city = \"Paris\"\n",
+                    "city = \"Paris\"\ncountry = \"France\"\n",
+                    1,
+                ),
             ),
             (
                 "missing key",
                 SAMPLE_TOML.replace("charges = \"50,50\"\n", ""),
+            ),
+            (
+                "missing address key",
+                SAMPLE_TOML.replacen("postal_code = \"75011\"\n", "", 1),
             ),
             (
                 "number instead of text",
@@ -138,6 +159,63 @@ mod tests {
                 "{case}: got {result:?}"
             );
         }
+    }
+
+    #[test]
+    fn given_file_with_addresses_written_on_one_line_when_reading_then_it_is_malformed() {
+        let previous_format = r#"template_id = "standard"
+tenant_name = "Jeanne Martin"
+tenant_address = "8 rue Victor Hugo, 75011 Paris"
+tenant_email = "jeanne.martin@example.fr"
+property_address = "12 rue des Lilas, 75012 Paris"
+rent = "650,00"
+charges = "50,50"
+"#;
+
+        let result = loaded(previous_format);
+
+        assert!(
+            matches!(&result, Err(TenantProfileStorageError::Malformed { id, .. }) if id == "jeanne-martin"),
+            "got {result:?}"
+        );
+    }
+
+    #[test]
+    fn given_invalid_tenant_postal_code_in_file_when_reading_then_value_is_invalid() {
+        let contents = SAMPLE_TOML.replace("\"75011\"", "\"7501\"");
+
+        let result = loaded(&contents);
+
+        assert!(
+            matches!(
+                &result,
+                Err(TenantProfileStorageError::Invalid {
+                    source: TenantProfileError::InvalidTenant(PartyError::InvalidAddress(
+                        AddressError::InvalidPostalCode(postal_code)
+                    )),
+                    ..
+                }) if postal_code == "7501"
+            ),
+            "got {result:?}"
+        );
+    }
+
+    #[test]
+    fn given_blank_property_street_in_file_when_reading_then_value_is_invalid() {
+        let contents = SAMPLE_TOML.replace("\"12 rue des Lilas\"", "\"  \"");
+
+        let result = loaded(&contents);
+
+        assert!(
+            matches!(
+                result,
+                Err(TenantProfileStorageError::Invalid {
+                    source: TenantProfileError::InvalidPropertyAddress(AddressError::MissingStreet),
+                    ..
+                })
+            ),
+            "got {result:?}"
+        );
     }
 
     #[test]
