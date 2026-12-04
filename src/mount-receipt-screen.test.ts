@@ -590,12 +590,23 @@ describe("mountReceiptScreen: input errors", () => {
 
 // Champs de chaque adresse, dans l'ordre du formulaire.
 const ADDRESS_FIELDS: readonly {
+  readonly title: string;
   readonly street: ReceiptFormField;
   readonly postalCode: ReceiptFormField;
   readonly city: ReceiptFormField;
 }[] = [
-  { street: "tenantStreet", postalCode: "tenantPostalCode", city: "tenantCity" },
-  { street: "propertyStreet", postalCode: "propertyPostalCode", city: "propertyCity" },
+  {
+    title: "Adresse du locataire",
+    street: "tenantStreet",
+    postalCode: "tenantPostalCode",
+    city: "tenantCity",
+  },
+  {
+    title: "Adresse du logement",
+    street: "propertyStreet",
+    postalCode: "propertyPostalCode",
+    city: "propertyCity",
+  },
 ];
 
 function labelText(field: ReceiptFormField): string {
@@ -625,6 +636,22 @@ describe("mountReceiptScreen: postal addresses", () => {
     expect(labelText(address.postalCode)).toBe("Code postal");
     expect(labelText(address.city)).toBe("Ville");
   });
+
+  it.each(ADDRESS_FIELDS)(
+    "names the group of $street, $postalCode and $city $title",
+    async (address) => {
+      // Act
+      await mountScreen();
+
+      // Assert
+      const group = fieldInput(address.street).closest("fieldset");
+      expect(group?.querySelector(":scope > legend")?.textContent?.trim()).toBe(address.title);
+      expect(fieldInput(address.postalCode).closest("fieldset")).toBe(group);
+      expect(fieldInput(address.city).closest("fieldset")).toBe(group);
+      expect(group?.contains(fieldInput("tenantName"))).toBe(false);
+      expect(group?.contains(fieldInput("tenantEmail"))).toBe(false);
+    },
+  );
 
   it.each(ADDRESS_FIELDS)("places $postalCode and $city side by side", async (address) => {
     // Act
