@@ -18,8 +18,26 @@ pub struct Address {
 
 impl Address {
     pub fn new(input: &AddressInput) -> Result<Self, AddressError> {
-        let _ = input;
-        todo!("validate the address")
+        let street = input.street.trim();
+        let postal_code = input.postal_code.trim();
+        let city = input.city.trim();
+        if street.is_empty() {
+            return Err(AddressError::MissingStreet);
+        }
+        if postal_code.is_empty() {
+            return Err(AddressError::MissingPostalCode);
+        }
+        if !is_french_postal_code(postal_code) {
+            return Err(AddressError::InvalidPostalCode(postal_code.to_owned()));
+        }
+        if city.is_empty() {
+            return Err(AddressError::MissingCity);
+        }
+        Ok(Self {
+            street: street.to_owned(),
+            postal_code: postal_code.to_owned(),
+            city: city.to_owned(),
+        })
     }
 
     pub fn street(&self) -> &str {
@@ -33,6 +51,17 @@ impl Address {
     pub fn city(&self) -> &str {
         &self.city
     }
+}
+
+const POSTAL_CODE_LENGTH: usize = 5;
+
+/// Code postal français : la Corse (`2A`, `2B`) n'a de lettres que dans son code
+/// départemental, ses codes postaux restent numériques.
+fn is_french_postal_code(postal_code: &str) -> bool {
+    postal_code.len() == POSTAL_CODE_LENGTH
+        && postal_code
+            .bytes()
+            .all(|character| character.is_ascii_digit())
 }
 
 #[cfg(test)]
