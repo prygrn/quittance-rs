@@ -4,14 +4,18 @@ use serde::Deserialize;
 /// Copie cachée demandée par l'UI à l'envoi (`BlindCopy` de `src/api.ts`) : `"landlord"`
 /// ou `"none"`. Toute autre valeur fait rejeter les arguments de la commande par Tauri.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum BlindCopyPayload {
     Landlord,
     None,
 }
 
 impl From<BlindCopyPayload> for BlindCopy {
-    fn from(_payload: BlindCopyPayload) -> Self {
-        BlindCopy::Landlord
+    fn from(payload: BlindCopyPayload) -> Self {
+        match payload {
+            BlindCopyPayload::Landlord => BlindCopy::Landlord,
+            BlindCopyPayload::None => BlindCopy::None,
+        }
     }
 }
 

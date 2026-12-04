@@ -47,7 +47,7 @@ impl SentPdfArchive for DiscardingPdfArchive {
 }
 
 /// En build debug, les PDF envoyés sont écrits dans `tmp/` ; en release, ils ne sont
-/// conservés que par la copie cachée reçue par le bailleur.
+/// conservés que par la boîte mail du bailleur : ses envois, et la copie cachée s'il la demande.
 pub fn sent_pdf_archive_for_build() -> Box<dyn SentPdfArchive> {
     if cfg!(debug_assertions) {
         Box::new(DirectoryPdfArchive::new(DEBUG_DIRECTORY))

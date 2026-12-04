@@ -48,7 +48,7 @@ impl ReceiptService<'_> {
         template_id: &str,
         input: ReceiptInputPayload,
         issue_date: String,
-        _blind_copy: BlindCopy,
+        blind_copy: BlindCopy,
     ) -> Result<(), CommandError> {
         let variables = self.config_source.variables()?;
         let receipt_config = ReceiptConfig::from_variables(&variables)?;
@@ -57,7 +57,7 @@ impl ReceiptService<'_> {
         let pdf_renderer = self.delivery.pdf_renderer(delivery_config.chrome_path())?;
         let mailer = self.delivery.mailer(delivery_config.smtp())?;
         let pdf = pdf_renderer.render(&rendered.html)?;
-        let email = build_receipt_email(&rendered.receipt, pdf, BlindCopy::Landlord)?;
+        let email = build_receipt_email(&rendered.receipt, pdf, blind_copy)?;
         let attachment = email.attachment();
         self.sent_pdf_archive
             .store(attachment.file_name(), attachment.content())
