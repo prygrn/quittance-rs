@@ -1904,6 +1904,20 @@ describe("mountReceiptScreen: month period", () => {
     expect(fake.previewCalls).toEqual([]);
   });
 
+  it("clears the errors of the typed bounds when returning to the whole month", async () => {
+    await mountScreen();
+    fillAllButPeriod();
+    await clickButton("period-mode-button");
+    typeInto("periodEnd", "30/11/2026");
+    await clickButton("preview-button");
+
+    await clickButton("period-mode-button");
+
+    expect(isShown("period-end-error")).toBe(false);
+    expect(fieldInput("periodEnd").getAttribute("aria-invalid")).toBe("false");
+    expect(isShown("error-summary")).toBe(false);
+  });
+
   it("returns to the chosen month with the whole month button", async () => {
     const fake = await mountScreen();
     fillAllButPeriod();
