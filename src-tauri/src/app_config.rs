@@ -4,7 +4,7 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use quittance_core::{AddressInput, Party, PartyError};
+use quittance_core::{AddressError, AddressInput, Party, PartyError};
 use quittance_mailer::{MailError, SmtpConfig};
 
 /// Noms des variables de configuration propres à l'application ; celles du serveur SMTP
@@ -68,9 +68,11 @@ impl fmt::Display for ConfigError {
                     "environment variable `{name}` is missing or blank"
                 )
             }
-            Self::InvalidLandlord(source) => {
-                write!(formatter, "landlord configuration is invalid: {source}")
-            }
+            Self::InvalidLandlord(source) => write!(
+                formatter,
+                "landlord configuration is invalid in `{}`: {source}",
+                landlord_variable_name(source)
+            ),
             Self::InvalidSmtp(source) => {
                 write!(formatter, "SMTP configuration is invalid: {source}")
             }
@@ -99,6 +101,19 @@ impl Error for ConfigError {
                 EnvFileProblem::MalformedEntry { .. } => None,
             },
         }
+    }
+}
+
+/// Variable de configuration qui porte la valeur du bailleur refusée.
+fn landlord_variable_name(error: &PartyError) -> &'static str {
+    match error {
+        PartyError::MissingName => variable_names::LANDLORD_NAME,
+        PartyError::InvalidAddress(AddressError::MissingStreet) => variable_names::LANDLORD_ADDRESS,
+        PartyError::InvalidAddress(
+            AddressError::MissingPostalCode | AddressError::InvalidPostalCode(_),
+        ) => variable_names::LANDLORD_POSTAL_CODE,
+        PartyError::InvalidAddress(AddressError::MissingCity) => variable_names::LANDLORD_CITY,
+        PartyError::MissingEmail | PartyError::InvalidEmail(_) => variable_names::LANDLORD_EMAIL,
     }
 }
 
