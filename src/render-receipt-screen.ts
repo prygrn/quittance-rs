@@ -7,6 +7,7 @@ import { isPreviewPending } from "./is-preview-pending";
 import { FIELD_ERROR_MESSAGES } from "./field-error-messages";
 import { formatEuroCents } from "./format-euro-cents";
 import type { ReceiptFormField, ReceiptFormValues } from "./receipt-form";
+import { renderPeriodControls } from "./render-period-controls";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { renderTenantProfileControls } from "./render-tenant-profile-controls";
@@ -78,6 +79,7 @@ export function renderReceiptScreen(options: {
   elements.form.setAttribute("aria-busy", String(isSending));
   renderFieldErrors({ elements, model });
   renderTenantProfileControls({ elements, model });
+  renderPeriodControls({ elements, model });
   setText({ element: elements.total, text: totalOf(formValues) });
   setText({ element: elements.announcement, text: announcementOf(model) });
 
