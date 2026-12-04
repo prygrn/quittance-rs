@@ -150,6 +150,25 @@ button {
   letter-spacing: 0.07em;
 }
 
+/* Sous-groupe d'une adresse : sa légende la nomme pour les lecteurs d'écran. */
+.address-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.address-group legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-strong);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .field {
   display: flex;
   flex-direction: column;
