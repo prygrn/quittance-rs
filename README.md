@@ -16,6 +16,8 @@ Générateur de quittances de loyer, pour usage personnel (bailleur particulier)
 - Envoi automatique au locataire par email (SMTP)
 - Fiches locataire qui préremplissent les quittances suivantes (voir [Fiches locataire](#fiches-locataire))
 
+La période d'une quittance se choisit par défaut au mois : un mois (de janvier à décembre) et une année (de l'année précédente à la suivante), préremplis avec le mois en cours. Elle couvre alors le mois entier, du 1er au dernier jour. Le bouton « Sélection manuelle » affiche à la place les dates de début et de fin (jj/mm/aaaa), préremplies avec les bornes du mois choisi ; le bouton « Mois entier » revient au choix du mois.
+
 L'outil ne produit que des quittances, c'est-à-dire des attestations de paiement intégral du loyer et des charges d'une période. Un paiement partiel appelle un simple reçu, hors du périmètre de quittance-rs.
 
 ## Signature protégée contre la copie
@@ -73,7 +75,7 @@ L'application lit le fichier `.env` placé **dans le même dossier que son exéc
 
 ## Fiches locataire
 
-Une fiche locataire évite de ressaisir chaque mois le même locataire. Elle enregistre tout ce qui préremplit une quittance : template, nom, adresse et email du locataire, adresse du logement, loyer et charges. La période et la date de paiement restent à saisir ; le bailleur reste dans `.env`.
+Une fiche locataire évite de ressaisir chaque mois le même locataire. Elle enregistre tout ce qui préremplit une quittance : template, nom, adresse et email du locataire, adresse du logement, loyer et charges. La période et la date de paiement restent à choisir à chaque quittance ; le bailleur reste dans `.env`.
 
 - **Dossier** : `fiches/`, **dans le même dossier que l'exécutable**, comme le `.env` (en développement : `target/debug/fiches/`). Il est créé au premier enregistrement ; tant qu'il n'existe pas, la liste est vide.
 - **Nommage** : un fichier `<id>.toml` par fiche. L'id dérive du nom du locataire : minuscules, accents français retirés (`é` → `e`, `ç` → `c`, `œ` → `oe`…), toute autre suite de caractères remplacée par `-`, sans `-` en tête ni en fin. « Hélène Dupont-Durand » devient `helene-dupont-durand.toml`. Au chargement, le nom du locataire doit encore donner le nom du fichier : `jeanne.toml` contenant « Jeanne Martin » est refusé. Pour changer le nom d'un locataire, enregistrer une nouvelle fiche depuis l'application.
