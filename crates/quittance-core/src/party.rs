@@ -16,8 +16,7 @@ impl Party {
         if name.is_empty() {
             return Err(PartyError::MissingName);
         }
-        let address = Address::new(address)
-            .map_err(|_| -> PartyError { todo!("report the invalid address") })?;
+        let address = Address::new(address)?;
         if email.is_empty() {
             return Err(PartyError::MissingEmail);
         }

@@ -68,9 +68,6 @@
   .name {
     font-weight: 600;
   }
-  .address {
-    white-space: pre-line;
-  }
   .property {
     margin-top: 7mm;
   }
@@ -137,6 +134,7 @@
 </style>
 </head>
 <body>
+{%- macro postal_address(address) %}{{ address.street }}<br>{{ address.postal_code }} {{ address.city }}{% endmacro %}
 <header>
   <h1>Quittance de loyer</h1>
   <p class="subtitle">Période du {{ period_start }} au {{ period_end }}</p>
@@ -146,20 +144,20 @@
   <div class="party">
     <h2>Bailleur</h2>
     <p class="name">{{ landlord_name }}</p>
-    <p class="address">{{ landlord_address }}</p>
+    <p>{{ postal_address(landlord_address) }}</p>
     <p>{{ landlord_email }}</p>
   </div>
   <div class="party">
     <h2>Locataire</h2>
     <p class="name">{{ tenant_name }}</p>
-    <p class="address">{{ tenant_address }}</p>
+    <p>{{ postal_address(tenant_address) }}</p>
     <p>{{ tenant_email }}</p>
   </div>
 </section>
 
 <section class="property">
   <h2>Logement loué</h2>
-  <p class="address">{{ property_address }}</p>
+  <p>{{ postal_address(property_address) }}</p>
 </section>
 
 <table>
@@ -185,7 +183,8 @@
 <p class="statement">
   {{ landlord_name }}, bailleur, déclare avoir reçu de la part de {{ tenant_name }}, locataire, la somme de
   {{ total }} ({{ total_in_words }}) au titre du loyer et des charges pour la période du
-  {{ period_start }} au {{ period_end }}, pour le logement sis {{ property_address }},
+  {{ period_start }} au {{ period_end }},
+  pour le logement sis {{ property_address.street }}, {{ property_address.postal_code }} {{ property_address.city }},
   et lui en donne quittance, sous réserve de tous ses droits.
 </p>
 

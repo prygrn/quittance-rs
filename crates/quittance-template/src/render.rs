@@ -1,6 +1,6 @@
 use french_amount_words::euro_amount_to_words;
 use minijinja::{AutoEscape, Environment, UndefinedBehavior, Value, context};
-use quittance_core::Receipt;
+use quittance_core::{Address, Receipt};
 
 use crate::catalog::find_template;
 use crate::french_format::{formatted_date, formatted_money};
@@ -40,12 +40,12 @@ pub fn render_html(
         .map_err(rendering_failure)?
         .render(context! {
             landlord_name => landlord.name(),
-            landlord_address => landlord.address().street(),
+            landlord_address => address_value(landlord.address()),
             landlord_email => landlord.email(),
             tenant_name => tenant.name(),
-            tenant_address => tenant.address().street(),
+            tenant_address => address_value(tenant.address()),
             tenant_email => tenant.email(),
-            property_address => receipt.property_address().street(),
+            property_address => address_value(receipt.property_address()),
             period_start => generated_text(formatted_date(receipt.period().start())),
             period_end => generated_text(formatted_date(receipt.period().end())),
             payment_date => generated_text(formatted_date(receipt.payment_date())),
@@ -59,6 +59,15 @@ pub fn render_html(
         })
         .map_err(rendering_failure)?;
     Ok(html)
+}
+
+/// Adresse saisie par l'utilisateur : chacun de ses champs est échappé au rendu.
+fn address_value(address: &Address) -> Value {
+    context! {
+        street => address.street(),
+        postal_code => address.postal_code(),
+        city => address.city(),
+    }
 }
 
 /// Chaînes produites par ce crate à partir de nombres et de dates uniquement : sans

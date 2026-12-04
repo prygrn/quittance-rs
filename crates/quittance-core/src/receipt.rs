@@ -70,8 +70,8 @@ pub fn validate_receipt(landlord: Party, input: ReceiptInput) -> Result<Receipt,
         &input.tenant_address,
         &input.tenant_email,
     )?;
-    let property_address = Address::new(&input.property_address)
-        .map_err(|_| -> ReceiptError { todo!("report the invalid property address") })?;
+    let property_address =
+        Address::new(&input.property_address).map_err(ReceiptError::InvalidPropertyAddress)?;
     let period = RentPeriod::new(input.period_start, input.period_end)?;
     if input.rent_cents.checked_add(input.charges_cents).is_none() {
         return Err(ReceiptError::TotalOverflow {

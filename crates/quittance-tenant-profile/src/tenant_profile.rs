@@ -42,7 +42,7 @@ impl TenantProfile {
             &fields.tenant_email,
         )?;
         let property_address = Address::new(&fields.property_address)
-            .map_err(|_| -> TenantProfileError { todo!("report the invalid property address") })?;
+            .map_err(TenantProfileError::InvalidPropertyAddress)?;
         if fields
             .rent_cents
             .checked_add(fields.charges_cents)

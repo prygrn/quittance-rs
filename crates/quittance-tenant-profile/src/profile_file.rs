@@ -1,6 +1,6 @@
 //! Format TOML d'un fichier de fiche, montants en euros à la française.
 
-use quittance_core::AddressInput;
+use quittance_core::{Address, AddressInput};
 use serde::{Deserialize, Serialize};
 
 use crate::french_amount::{formatted_amount, parsed_amount};
@@ -9,17 +9,46 @@ use crate::{
     TenantProfileStorageError,
 };
 
-/// Clés du fichier, dans leur ordre d'écriture.
+/// Clés du fichier. Les adresses, des tables TOML, sont écrites après les autres clés.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TenantProfileFile {
     template_id: String,
     tenant_name: String,
-    tenant_address: String,
+    tenant_address: AddressTable,
     tenant_email: String,
-    property_address: String,
+    property_address: AddressTable,
     rent: String,
     charges: String,
+}
+
+/// Table `[tenant_address]` ou `[property_address]` du fichier.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AddressTable {
+    street: String,
+    postal_code: String,
+    city: String,
+}
+
+impl From<&Address> for AddressTable {
+    fn from(address: &Address) -> Self {
+        Self {
+            street: address.street().to_owned(),
+            postal_code: address.postal_code().to_owned(),
+            city: address.city().to_owned(),
+        }
+    }
+}
+
+impl From<AddressTable> for AddressInput {
+    fn from(table: AddressTable) -> Self {
+        Self {
+            street: table.street,
+            postal_code: table.postal_code,
+            city: table.city,
+        }
+    }
 }
 
 /// Contenu du fichier de la fiche.
@@ -27,9 +56,9 @@ pub(crate) fn profile_toml(profile: &TenantProfile) -> Result<String, toml::ser:
     toml::to_string(&TenantProfileFile {
         template_id: profile.template_id().to_owned(),
         tenant_name: profile.tenant().name().to_owned(),
-        tenant_address: profile.tenant().address().street().to_owned(),
+        tenant_address: AddressTable::from(profile.tenant().address()),
         tenant_email: profile.tenant().email().to_owned(),
-        property_address: profile.property_address().street().to_owned(),
+        property_address: AddressTable::from(profile.property_address()),
         rent: formatted_amount(profile.rent().cents()),
         charges: formatted_amount(profile.charges().cents()),
     })
@@ -56,17 +85,9 @@ pub(crate) fn profile_from_toml(
         charges_cents: parsed_amount("charges", &file.charges).map_err(invalid)?,
         template_id: file.template_id,
         tenant_name: file.tenant_name,
-        tenant_address: AddressInput {
-            street: file.tenant_address,
-            postal_code: String::new(),
-            city: String::new(),
-        },
+        tenant_address: AddressInput::from(file.tenant_address),
         tenant_email: file.tenant_email,
-        property_address: AddressInput {
-            street: file.property_address,
-            postal_code: String::new(),
-            city: String::new(),
-        },
+        property_address: AddressInput::from(file.property_address),
     };
     let profile = TenantProfile::new(fields, known_template_ids).map_err(invalid)?;
     if profile.id() != id {

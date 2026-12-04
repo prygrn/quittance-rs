@@ -14,15 +14,21 @@ pub struct AddressPayload {
 impl AddressPayload {
     /// Saisie brute de l'adresse, que `quittance-core` valide ensuite.
     pub fn into_address_input(self) -> AddressInput {
-        let _ = self;
-        todo!("copy the address fields")
+        AddressInput {
+            street: self.street,
+            postal_code: self.postal_code,
+            city: self.city,
+        }
     }
 }
 
 impl From<&Address> for AddressPayload {
     fn from(address: &Address) -> Self {
-        let _ = address;
-        todo!("copy the validated address fields")
+        Self {
+            street: address.street().to_owned(),
+            postal_code: address.postal_code().to_owned(),
+            city: address.city().to_owned(),
+        }
     }
 }
 
