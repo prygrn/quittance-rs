@@ -128,6 +128,10 @@ Only src-tauri assembles feature crates together.
 Side effects such as PDF rendering and email sending sit behind a trait so callers can be tested with fakes.
 Documentation consists of the README and the tests.
 
+## Project — cargo-worktrees
+
+Do not point several worktrees at a shared CARGO_TARGET_DIR, because Cargo's build lock would serialize their parallel builds.
+
 ## Project — language
 
 Write comments and documentation in French.
