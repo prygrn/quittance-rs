@@ -364,6 +364,43 @@ mod tests {
         }
     }
 
+    #[test]
+    fn given_each_landlord_error_when_displaying_config_error_then_it_names_its_variable() {
+        let errors = [
+            (PartyError::MissingName, variable_names::LANDLORD_NAME),
+            (
+                PartyError::InvalidAddress(AddressError::MissingStreet),
+                variable_names::LANDLORD_ADDRESS,
+            ),
+            (
+                PartyError::InvalidAddress(AddressError::MissingPostalCode),
+                variable_names::LANDLORD_POSTAL_CODE,
+            ),
+            (
+                PartyError::InvalidAddress(AddressError::InvalidPostalCode("6900".to_owned())),
+                variable_names::LANDLORD_POSTAL_CODE,
+            ),
+            (
+                PartyError::InvalidAddress(AddressError::MissingCity),
+                variable_names::LANDLORD_CITY,
+            ),
+            (PartyError::MissingEmail, variable_names::LANDLORD_EMAIL),
+            (
+                PartyError::InvalidEmail("paul".to_owned()),
+                variable_names::LANDLORD_EMAIL,
+            ),
+        ];
+
+        for (error, expected_name) in errors {
+            let message = ConfigError::InvalidLandlord(error).to_string();
+
+            assert!(
+                message.contains(expected_name),
+                "{expected_name} should be named in `{message}`"
+            );
+        }
+    }
+
     // Configuration de l'envoi
 
     #[test]
