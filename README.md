@@ -13,7 +13,7 @@ Générateur de quittances de loyer, pour usage personnel (bailleur particulier)
 - Génération du document à partir du template (HTML/CSS → PDF)
 - Preview du document avant envoi
 - Signature manuscrite protégée contre la copie (voir ci-dessous)
-- Envoi automatique au locataire par email (SMTP)
+- Envoi automatique au locataire par email (SMTP), avec copie cachée au bailleur s'il coche « M'envoyer une copie cachée » à côté du destinataire
 - Fiches locataire qui préremplissent les quittances suivantes (voir [Fiches locataire](#fiches-locataire))
 
 L'outil ne produit que des quittances, c'est-à-dire des attestations de paiement intégral du loyer et des charges d'une période. Un paiement partiel appelle un simple reçu, hors du périmètre de quittance-rs.
@@ -60,7 +60,7 @@ La documentation du comportement, ce sont les tests : chaque crate et chaque mod
 
 ## Configuration
 
-Copier `.env.example` en `.env` et le compléter : identité du bailleur, chemin de l'image de signature, chemin de Chromium, serveur SMTP. Le bailleur reçoit chaque quittance en copie cachée, qui sert d'archive.
+Copier `.env.example` en `.env` et le compléter : identité du bailleur, chemin de l'image de signature, chemin de Chromium, serveur SMTP. Le bailleur ne reçoit une quittance en copie cachée, à son adresse `LANDLORD_EMAIL`, que s'il coche la case prévue à l'envoi ; sinon, le dossier des messages envoyés de sa boîte mail en garde la trace.
 
 ### Emplacement du fichier `.env`
 

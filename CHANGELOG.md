@@ -7,6 +7,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et l'app
 
 ## [Unreleased]
 
+### Changed
+
+- La copie cachée au bailleur devient facultative : une case « M'envoyer une copie cachée »,
+  décochée par défaut, la demande à chaque envoi. Le message de confirmation ne la mentionne que si
+  elle a été demandée.
+
 ## [1.1.0] - 2026-11-06
 
 ### Added
