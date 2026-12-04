@@ -125,7 +125,7 @@ impl ReceiptEmail {
 pub fn build_receipt_email(
     receipt: &Receipt,
     pdf: Vec<u8>,
-    _blind_copy: BlindCopy,
+    blind_copy: BlindCopy,
 ) -> Result<ReceiptEmail, MailError> {
     if pdf.is_empty() {
         return Err(MailError::EmptyAttachment);
@@ -137,7 +137,10 @@ pub fn build_receipt_email(
     Ok(ReceiptEmail {
         sender: EmailContact::from_party(landlord),
         recipient: EmailContact::from_party(tenant),
-        blind_copy: Some(landlord.email().to_owned()),
+        blind_copy: match blind_copy {
+            BlindCopy::Landlord => Some(landlord.email().to_owned()),
+            BlindCopy::None => None,
+        },
         subject: format!("{} {period_label}", wording::SUBJECT_PREFIX),
         body: format!(
             "Bonjour {},\n\n\

@@ -54,7 +54,7 @@ impl Mailer for SmtpMailer {
     }
 }
 
-/// lettre retire l'en-tête Bcc du message transmis et garde le bailleur
+/// lettre retire l'en-tête Bcc du message transmis et garde la copie cachée
 /// dans l'enveloppe SMTP : le locataire ne voit pas la copie.
 fn to_lettre_message(email: &ReceiptEmail) -> Result<Message, MailError> {
     let attachment = email.attachment();
@@ -62,14 +62,15 @@ fn to_lettre_message(email: &ReceiptEmail) -> Result<Message, MailError> {
         .map_err(|err| MailError::InvalidMessage(Box::new(err)))?;
     let sender = to_mailbox(email.sender())?;
     let message_id = unique_message_id(sender.email.domain());
-    Message::builder()
+    let builder = Message::builder()
         .message_id(Some(message_id))
         .from(sender)
-        .to(to_mailbox(email.recipient())?)
-        .bcc(Mailbox::new(
-            None,
-            parse_address(email.blind_copy().unwrap_or_default())?,
-        ))
+        .to(to_mailbox(email.recipient())?);
+    let builder = match email.blind_copy() {
+        Some(blind_copy) => builder.bcc(Mailbox::new(None, parse_address(blind_copy)?)),
+        None => builder,
+    };
+    builder
         .subject(email.subject())
         .multipart(
             MultiPart::mixed()
