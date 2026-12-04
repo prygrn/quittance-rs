@@ -1,6 +1,19 @@
 use thiserror::Error;
 use time::Date;
 
+/// Erreur de validation d'une adresse postale.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum AddressError {
+    #[error("street is missing")]
+    MissingStreet,
+    #[error("postal code is missing")]
+    MissingPostalCode,
+    #[error("postal code `{0}` is not made of exactly 5 digits")]
+    InvalidPostalCode(String),
+    #[error("city is missing")]
+    MissingCity,
+}
+
 /// Erreur de validation d'une partie (bailleur ou locataire).
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PartyError {
