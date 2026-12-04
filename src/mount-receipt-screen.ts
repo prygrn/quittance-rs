@@ -135,13 +135,13 @@ export async function mountReceiptScreen(options: {
 
   const requestSend = (): void => {
     const previousState = model.screenState;
-    const blindCopy: BlindCopy = elements.blindCopyOption.checked ? "landlord" : "none";
-    model = { ...model, lastSendBlindCopy: blindCopy };
     dispatch({ type: "sendRequested" });
     const state = model.screenState;
     if (state === previousState || state.status !== "sending") {
       return;
     }
+    const blindCopy: BlindCopy = elements.blindCopyOption.checked ? "landlord" : "none";
+    model = { ...model, lastSendBlindCopy: blindCopy };
     const request: SendRequest = { input: state.input, templateId: state.templateId, blindCopy };
     gateway.sendReceipt(request).then(
       () => dispatch({ type: "sendSucceeded" }),
