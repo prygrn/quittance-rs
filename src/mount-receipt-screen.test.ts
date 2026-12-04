@@ -1967,6 +1967,37 @@ describe("mountReceiptScreen: month period", () => {
     expect(byId<HTMLSelectElement>("period-year").value).toBe("2027");
   });
 
+  it("returns to the current month when loading a tenant profile fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    chooseMonth({ month: "3", year: "2027" });
+    await clickButton("period-mode-button");
+
+    await failLoadingTenantProfile(fake, { code: "tenantProfile" });
+
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("12");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2026");
+    expect(fieldInput("periodStart").value).toBe("");
+    expect(fieldInput("periodEnd").value).toBe("");
+  });
+
+  it("previews the current month after a failed tenant profile loading", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    chooseMonth({ month: "3", year: "2027" });
+    await failLoadingTenantProfile(fake, { code: "tenantProfile" });
+    fillAllButPeriod();
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+    ]);
+  });
+
   it("locks the period choice while sending", async () => {
     const fake = await mountScreen();
     await previewChosenMonth(fake);
