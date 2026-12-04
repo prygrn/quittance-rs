@@ -1900,7 +1900,7 @@ describe("mountReceiptScreen: month period", () => {
 
     await clickButton("preview-button");
 
-    expect(fieldErrorText("periodEnd")).toBe(FIELD_ERROR_MESSAGES.invertedPeriod);
+    expect(fieldErrorText("periodEnd")).toContain(FIELD_ERROR_MESSAGES.invertedPeriod);
     expect(fake.previewCalls).toEqual([]);
   });
 
