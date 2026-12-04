@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import screenHtml from "../index.html?raw";
 import type {
+  BlindCopy,
   CommandErrorCode,
   ReceiptInput,
   TemplateInfo,
@@ -15,6 +16,7 @@ import { mountReceiptScreen } from "./mount-receipt-screen";
 import type { FieldErrorCode, ReceiptFormField, ReceiptFormValues } from "./receipt-form";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
+import type { SendRequest } from "./send-request";
 import { TENANT_PROFILE_FAILURE_MESSAGES } from "./tenant-profile-failure-messages";
 import type { TenantProfileGateway } from "./tenant-profile-gateway";
 
@@ -127,8 +129,8 @@ const COMMAND_ERROR_CODES: readonly CommandErrorCode[] = [
 // Tout log d'erreur commence par son code entre crochets.
 const LOGGED_ERROR_CODE = /^\[UI_[A-Z_]+\] /;
 
-interface PendingCall<T> {
-  readonly request: PreviewRequest;
+interface PendingCall<T, Request = PreviewRequest> {
+  readonly request: Request;
   readonly resolve: (value: T) => void;
   readonly reject: (reason: unknown) => void;
 }
@@ -136,7 +138,7 @@ interface PendingCall<T> {
 interface FakeGateway {
   readonly gateway: ReceiptGateway;
   readonly previewCalls: PendingCall<string>[];
-  readonly sendCalls: PendingCall<void>[];
+  readonly sendCalls: PendingCall<void, SendRequest>[];
   readonly tenantProfiles: FakeTenantProfileGateway;
 }
 
@@ -158,14 +160,14 @@ interface FakeTenantProfileGateway {
 // Fake du backend : chaque commande reste en attente jusqu'à ce que le test la résolve.
 function createFakeGateway(templates: Promise<readonly TemplateInfo[]>): FakeGateway {
   const previewCalls: PendingCall<string>[] = [];
-  const sendCalls: PendingCall<void>[] = [];
+  const sendCalls: PendingCall<void, SendRequest>[] = [];
   const gateway: ReceiptGateway = {
     listTemplates: () => templates,
     renderPreview: (request: PreviewRequest) =>
       new Promise<string>((resolve, reject) => {
         previewCalls.push({ request, resolve, reject });
       }),
-    sendReceipt: (request: PreviewRequest) =>
+    sendReceipt: (request: SendRequest) =>
       new Promise<void>((resolve, reject) => {
         sendCalls.push({ request, resolve, reject });
       }),
@@ -828,7 +830,7 @@ describe("mountReceiptScreen: sending", () => {
 
     // Assert
     expect(fake.sendCalls.map((call) => call.request)).toEqual([
-      { input: FILLED_INPUT, templateId: "standard" },
+      { input: FILLED_INPUT, templateId: "standard", blindCopy: "none" },
     ]);
   });
 
@@ -945,8 +947,8 @@ describe("mountReceiptScreen: send failure", () => {
     // Assert
     expect(fake.previewCalls).toHaveLength(1);
     expect(fake.sendCalls.map((call) => call.request)).toEqual([
-      { input: FILLED_INPUT, templateId: "standard" },
-      { input: FILLED_INPUT, templateId: "standard" },
+      { input: FILLED_INPUT, templateId: "standard", blindCopy: "none" },
+      { input: FILLED_INPUT, templateId: "standard", blindCopy: "none" },
     ]);
     expect(isShown("send-success")).toBe(true);
     expect(isShown("retry-button")).toBe(false);
@@ -1759,5 +1761,167 @@ describe("mountReceiptScreen: tenant profile replacement", () => {
       COMMAND_ERROR_MESSAGES.tenantProfile.title,
     );
     expect(consoleError).toHaveBeenCalledWith(expect.stringMatching(LOGGED_ERROR_CODE), rejection);
+  });
+});
+
+const BLIND_COPY_LABEL = "M'envoyer une copie cachée";
+const BLIND_COPY_NOTICE = "Une copie cachée vous a été adressée pour vos archives.";
+
+function blindCopyOption(): HTMLInputElement {
+  return byId<HTMLInputElement>("blind-copy");
+}
+
+async function toggleBlindCopy(): Promise<void> {
+  blindCopyOption().click();
+  await settle();
+}
+
+async function sendPreviewedReceipt(fake: FakeGateway): Promise<void> {
+  await clickButton("send-button");
+  fake.sendCalls.at(-1)?.resolve();
+  await settle();
+}
+
+function sentBlindCopies(fake: FakeGateway): BlindCopy[] {
+  return fake.sendCalls.map((call) => call.request.blindCopy);
+}
+
+describe("mountReceiptScreen: blind copy", () => {
+  it("offers an unchecked blind copy option on the recipient line", async () => {
+    // Arrange
+    const fake = await mountScreen();
+
+    // Act
+    await previewFilledReceipt(fake);
+
+    // Assert
+    const option = blindCopyOption();
+    expect(option.type).toBe("checkbox");
+    expect(option.checked).toBe(false);
+    expect(option.closest("#recipient-line")).not.toBeNull();
+    expect(option.labels?.[0]?.textContent?.replace(/\s+/g, " ").trim()).toBe(BLIND_COPY_LABEL);
+  });
+
+  it("sends without blind copy while the option is unchecked", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["none"]);
+  });
+
+  it("sends a blind copy to the landlord when the option is checked", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["landlord"]);
+  });
+
+  it("sends without blind copy once the option is unchecked again", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["none"]);
+  });
+
+  it("keeps the preview up to date when the option is toggled", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await toggleBlindCopy();
+
+    // Assert
+    expect(statusText()).toBe("À jour");
+    expect(isShown("stale-banner")).toBe(false);
+    expect(isShown("preview-page")).toBe(true);
+    expect(byId<HTMLButtonElement>("send-button").disabled).toBe(false);
+    expect(fake.previewCalls).toHaveLength(1);
+  });
+
+  it("locks the option while sending", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(blindCopyOption().disabled).toBe(true);
+  });
+
+  it("mentions the blind copy in the success banner when it was requested", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    await sendPreviewedReceipt(fake);
+
+    // Assert
+    expect(isShown("send-success")).toBe(true);
+    expect(plainText("send-success")).toContain(BLIND_COPY_NOTICE);
+  });
+
+  it("does not mention a blind copy in the success banner when none was requested", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await sendPreviewedReceipt(fake);
+
+    // Assert
+    expect(isShown("send-success")).toBe(true);
+    expect(plainText("send-success")).toContain(FILLED_INPUT.tenantEmail);
+    expect(plainText("send-success")).not.toContain(BLIND_COPY_NOTICE);
+  });
+
+  it("retries a failed send with the option as checked at retry time", async () => {
+    // Arrange
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    await failSending(fake, "mail");
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("retry-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["none", "landlord"]);
+  });
+
+  it("leaves the option out of the saved tenant profile", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    chooseTemplate("compact");
+    await clickButton("save-tenant-profile-button");
+
+    // Assert
+    expect(fake.tenantProfiles.createCalls.map((call) => call.argument)).toEqual([MARIE_PROFILE]);
   });
 });

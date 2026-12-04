@@ -1,5 +1,6 @@
 import type { TemplateInfo } from "./api";
 import type { PreviewRequest } from "./screen-state";
+import type { SendRequest } from "./send-request";
 
 /**
  * Accès aux commandes du backend, injecté dans l'écran pour le tester avec des fakes.
@@ -11,6 +12,6 @@ export interface ReceiptGateway {
   listTemplates(): Promise<readonly TemplateInfo[]>;
   /** HTML complet de la quittance, affiché dans une `iframe srcdoc`. */
   renderPreview(request: PreviewRequest): Promise<string>;
-  /** Génère le PDF et l'envoie au locataire, avec copie cachée au bailleur. */
-  sendReceipt(request: PreviewRequest): Promise<void>;
+  /** Génère le PDF et l'envoie au locataire, avec la copie cachée demandée. */
+  sendReceipt(request: SendRequest): Promise<void>;
 }

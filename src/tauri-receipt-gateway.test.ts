@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { TemplateInfo } from "./api";
+import type { BlindCopy, TemplateInfo } from "./api";
 import type { InvokeCommand } from "./invoke-command";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
+import type { SendRequest } from "./send-request";
 import { createTauriReceiptGateway } from "./tauri-receipt-gateway";
 import { sampleReceiptInput } from "./test-fixtures";
 import { toCommandErrorCode } from "./to-command-error-code";
@@ -23,6 +24,10 @@ const LOCAL_NOON = new Date(2026, 9, 5, 12, 0);
 
 function previewRequest(): PreviewRequest {
   return { input: sampleReceiptInput(), templateId: "standard" };
+}
+
+function sendRequest(blindCopy: BlindCopy = "none"): SendRequest {
+  return { ...previewRequest(), blindCopy };
 }
 
 function createGateway(options: {
@@ -197,28 +202,33 @@ describe("createTauriReceiptGateway", () => {
   });
 
   describe("sendReceipt", () => {
-    it("invokes send_receipt with the template, the input and the local issue date", async () => {
-      // Arrange
-      const request = previewRequest();
-      const { gateway, invokeCommand } = createGateway({ response: () => Promise.resolve(null) });
+    it.each<BlindCopy>(["landlord", "none"])(
+      "invokes send_receipt with the template, the input, the local issue date and the %s blind copy",
+      async (blindCopy) => {
+        // Arrange
+        const { gateway, invokeCommand } = createGateway({
+          response: () => Promise.resolve(null),
+        });
 
-      // Act
-      await gateway.sendReceipt(request);
+        // Act
+        await gateway.sendReceipt(sendRequest(blindCopy));
 
-      // Assert
-      expect(invokeCommand).toHaveBeenCalledExactlyOnceWith("send_receipt", {
-        templateId: "standard",
-        input: sampleReceiptInput(),
-        issueDate: "2026-10-05",
-      });
-    });
+        // Assert
+        expect(invokeCommand).toHaveBeenCalledExactlyOnceWith("send_receipt", {
+          templateId: "standard",
+          input: sampleReceiptInput(),
+          issueDate: "2026-10-05",
+          blindCopy,
+        });
+      },
+    );
 
     it("resolves once the backend confirms the sending", async () => {
       // Arrange
       const { gateway } = createGateway({ response: () => Promise.resolve(null) });
 
       // Act
-      const result = gateway.sendReceipt(previewRequest());
+      const result = gateway.sendReceipt(sendRequest());
 
       // Assert
       await expect(result).resolves.toBeUndefined();
@@ -233,7 +243,7 @@ describe("createTauriReceiptGateway", () => {
       const { gateway } = createGateway({ response: () => Promise.resolve(response) });
 
       // Act
-      const result = gateway.sendReceipt(previewRequest());
+      const result = gateway.sendReceipt(sendRequest());
 
       // Assert
       await expect(result).rejects.toThrow(INVALID_RESPONSE_ERROR_CODE);
@@ -245,7 +255,7 @@ describe("createTauriReceiptGateway", () => {
       const { gateway } = createGateway({ response: () => Promise.reject(reason) });
 
       // Act
-      const result = gateway.sendReceipt(previewRequest());
+      const result = gateway.sendReceipt(sendRequest());
 
       // Assert
       await expect(result).rejects.toBe(reason);
@@ -272,7 +282,7 @@ describe("createTauriReceiptGateway", () => {
     },
     {
       description: "send details",
-      call: (gateway) => gateway.sendReceipt(previewRequest()),
+      call: (gateway) => gateway.sendReceipt(sendRequest()),
       response: "sent to jeanne.martin@example.fr",
       content: "jeanne.martin@example.fr",
     },

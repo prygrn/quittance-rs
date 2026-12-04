@@ -21,6 +21,7 @@ import {
   type PreviewRequest,
   type ScreenEvent,
 } from "./screen-state";
+import type { SendRequest } from "./send-request";
 import { validateTenantProfileForm } from "./tenant-profile-form";
 import type { TenantProfileGateway } from "./tenant-profile-gateway";
 import type { TenantProfileState } from "./tenant-profile-state";
@@ -134,7 +135,11 @@ export async function mountReceiptScreen(options: {
     if (state === previousState || state.status !== "sending") {
       return;
     }
-    const request: PreviewRequest = { input: state.input, templateId: state.templateId };
+    const request: SendRequest = {
+      input: state.input,
+      templateId: state.templateId,
+      blindCopy: "none",
+    };
     gateway.sendReceipt(request).then(
       () => dispatch({ type: "sendSucceeded" }),
       (reason: unknown) => {
