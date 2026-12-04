@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, it } from "vitest";
 
 import type {
+  Address,
   CommandErrorCode,
   ReceiptInput,
   TemplateInfo,
@@ -9,13 +10,21 @@ import type {
 } from "./api";
 
 describe("api types", () => {
+  it("describes a postal address by its street, postal code and city", () => {
+    // Arrange
+    type ExpectedAddress = { street: string; postalCode: string; city: string };
+
+    // Act & Assert
+    expectTypeOf<Address>().toEqualTypeOf<ExpectedAddress>();
+  });
+
   it("mirrors the backend receipt input with ISO dates and integer cents", () => {
     // Arrange
     type ExpectedReceiptInput = {
       tenantName: string;
-      tenantAddress: string;
+      tenantAddress: Address;
       tenantEmail: string;
-      propertyAddress: string;
+      propertyAddress: Address;
       periodStart: string;
       periodEnd: string;
       rentCents: number;
@@ -40,9 +49,9 @@ describe("api types", () => {
     type ExpectedTenantProfilePayload = {
       templateId: string;
       tenantName: string;
-      tenantAddress: string;
+      tenantAddress: Address;
       tenantEmail: string;
-      propertyAddress: string;
+      propertyAddress: Address;
       rentCents: number;
       chargesCents: number;
     };

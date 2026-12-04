@@ -10,9 +10,13 @@ import {
 
 const ALL_FIELDS: readonly TenantProfileFormField[] = [
   "tenantName",
-  "tenantAddress",
+  "tenantStreet",
+  "tenantPostalCode",
+  "tenantCity",
   "tenantEmail",
-  "propertyAddress",
+  "propertyStreet",
+  "propertyPostalCode",
+  "propertyCity",
   "rentAmount",
   "chargesAmount",
 ];
@@ -20,9 +24,13 @@ const ALL_FIELDS: readonly TenantProfileFormField[] = [
 function sampleValues(): TenantProfileFormValues {
   return {
     tenantName: "Jeanne Martin",
-    tenantAddress: "8 rue Victor Hugo, 75011 Paris",
+    tenantStreet: "8 rue Victor Hugo",
+    tenantPostalCode: "75011",
+    tenantCity: "Paris",
     tenantEmail: "jeanne.martin@example.fr",
-    propertyAddress: "12 rue des Lilas, 75011 Paris",
+    propertyStreet: "12 rue des Lilas",
+    propertyPostalCode: "75012",
+    propertyCity: "Paris",
     rentAmount: "650",
     chargesAmount: "50,50",
   };
@@ -31,9 +39,9 @@ function sampleValues(): TenantProfileFormValues {
 function sampleFields(): TenantProfileFields {
   return {
     tenantName: "Jeanne Martin",
-    tenantAddress: "8 rue Victor Hugo, 75011 Paris",
+    tenantAddress: { street: "8 rue Victor Hugo", postalCode: "75011", city: "Paris" },
     tenantEmail: "jeanne.martin@example.fr",
-    propertyAddress: "12 rue des Lilas, 75011 Paris",
+    propertyAddress: { street: "12 rue des Lilas", postalCode: "75012", city: "Paris" },
     rentCents: 65_000,
     chargesCents: 5_050,
   };
@@ -59,9 +67,13 @@ describe("validateTenantProfileForm", () => {
     // Arrange
     const values = valuesWith({
       tenantName: "  Jeanne Martin ",
-      tenantAddress: "\t8 rue Victor Hugo, 75011 Paris\n",
+      tenantStreet: "\t8 rue Victor Hugo\n",
+      tenantPostalCode: " 75011",
+      tenantCity: "Paris ",
       tenantEmail: " jeanne.martin@example.fr  ",
-      propertyAddress: " 12 rue des Lilas, 75011 Paris ",
+      propertyStreet: " 12 rue des Lilas ",
+      propertyPostalCode: "75012\t",
+      propertyCity: " Paris",
       rentAmount: " 650 ",
       chargesAmount: " 50,50",
     });
@@ -96,6 +108,8 @@ describe("validateTenantProfileForm", () => {
   });
 
   it.each<[TenantProfileFormField, string, FieldErrorCode]>([
+    ["tenantPostalCode", "7501", "invalidPostalCode"],
+    ["propertyPostalCode", "75 012", "invalidPostalCode"],
     ["rentAmount", "six cent cinquante", "invalidAmount"],
     ["rentAmount", "-650", "negativeAmount"],
     ["chargesAmount", "50,505", "tooManyDecimals"],

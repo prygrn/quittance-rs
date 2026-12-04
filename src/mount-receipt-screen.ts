@@ -157,9 +157,13 @@ export async function mountReceiptScreen(options: {
   const fillTenantProfile = (profile: TenantProfilePayload): void => {
     const { fieldInputs } = elements;
     fieldInputs.tenantName.value = profile.tenantName;
-    fieldInputs.tenantAddress.value = profile.tenantAddress;
+    fieldInputs.tenantStreet.value = profile.tenantAddress.street;
+    fieldInputs.tenantPostalCode.value = profile.tenantAddress.postalCode;
+    fieldInputs.tenantCity.value = profile.tenantAddress.city;
     fieldInputs.tenantEmail.value = profile.tenantEmail;
-    fieldInputs.propertyAddress.value = profile.propertyAddress;
+    fieldInputs.propertyStreet.value = profile.propertyAddress.street;
+    fieldInputs.propertyPostalCode.value = profile.propertyAddress.postalCode;
+    fieldInputs.propertyCity.value = profile.propertyAddress.city;
     fieldInputs.rentAmount.value = formatAmountInput(profile.rentCents);
     fieldInputs.chargesAmount.value = formatAmountInput(profile.chargesCents);
     elements.templateSelect.value = profile.templateId;

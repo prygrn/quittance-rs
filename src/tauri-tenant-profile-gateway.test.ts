@@ -20,9 +20,9 @@ function sampleProfile(): TenantProfilePayload {
   return {
     templateId: "standard",
     tenantName: "Jeanne Martin",
-    tenantAddress: "8 rue Victor Hugo, 75011 Paris",
+    tenantAddress: { street: "8 rue Victor Hugo", postalCode: "75011", city: "Paris" },
     tenantEmail: "jeanne.martin@example.fr",
-    propertyAddress: "12 rue des Lilas, 75011 Paris",
+    propertyAddress: { street: "12 rue des Lilas", postalCode: "75012", city: "Paris" },
     rentCents: 65_000,
     chargesCents: 5_050,
   };
@@ -171,6 +171,22 @@ describe("createTauriTenantProfileGateway", () => {
       expect(profile).toEqual(sampleProfile());
     });
 
+    it("keeps only the fields of each address", async () => {
+      // Arrange
+      const { gateway } = createGateway(() =>
+        Promise.resolve({
+          ...sampleProfile(),
+          tenantAddress: { ...sampleProfile().tenantAddress, country: "France" },
+        }),
+      );
+
+      // Act
+      const profile = await gateway.loadTenantProfile("jeanne-martin");
+
+      // Assert
+      expect(profile).toEqual(sampleProfile());
+    });
+
     it("keeps only the fields of a tenant profile", async () => {
       // Arrange
       const { gateway } = createGateway(() =>
@@ -208,10 +224,42 @@ describe("createTauriTenantProfileGateway", () => {
       },
       {
         description: "an inherited address",
-        response: Object.assign(Object.create({ propertyAddress: "12 rue des Lilas" }), {
+        response: Object.assign(
+          Object.create({ propertyAddress: sampleProfile().propertyAddress }),
+          {
+            ...sampleProfile(),
+            propertyAddress: undefined,
+          },
+        ),
+      },
+      {
+        description: "an address written on one line",
+        response: { ...sampleProfile(), tenantAddress: "8 rue Victor Hugo, 75011 Paris" },
+      },
+      { description: "a null address", response: { ...sampleProfile(), propertyAddress: null } },
+      {
+        description: "an address without postal code",
+        response: {
           ...sampleProfile(),
-          propertyAddress: undefined,
-        }),
+          tenantAddress: { street: "8 rue Victor Hugo", city: "Paris" },
+        },
+      },
+      {
+        description: "a numeric postal code",
+        response: {
+          ...sampleProfile(),
+          propertyAddress: { ...sampleProfile().propertyAddress, postalCode: 75012 },
+        },
+      },
+      {
+        description: "an inherited city",
+        response: {
+          ...sampleProfile(),
+          tenantAddress: Object.assign(Object.create({ city: "Paris" }), {
+            street: "8 rue Victor Hugo",
+            postalCode: "75011",
+          }),
+        },
       },
     ])("rejects $description as an unknown error", async ({ response }) => {
       // Arrange
