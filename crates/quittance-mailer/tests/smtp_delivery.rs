@@ -67,7 +67,14 @@ fn send_october_receipt_with(tenant_email: &str, blind_copy: BlindCopy) -> Strin
 
 /// Résumé JSON du message tel que Mailpit l'a reçu.
 fn send_october_receipt_and_fetch_message(tenant_email: &str) -> String {
-    let message_id = send_october_receipt(tenant_email);
+    send_october_receipt_and_fetch_message_with(tenant_email, BlindCopy::Landlord)
+}
+
+fn send_october_receipt_and_fetch_message_with(
+    tenant_email: &str,
+    blind_copy: BlindCopy,
+) -> String {
+    let message_id = send_october_receipt_with(tenant_email, blind_copy);
     get_mailpit_resource(&format!("/api/v1/message/{message_id}"))
 }
 
@@ -144,9 +151,8 @@ fn given_landlord_blind_copy_when_sending_through_smtp_then_landlord_receives_bl
 fn given_no_blind_copy_when_sending_through_smtp_then_nobody_receives_blind_copy() {
     let tenant_email = unique_tenant_email("no-blind-copy");
 
-    let message_id = send_october_receipt_with(&tenant_email, BlindCopy::Omitted);
+    let message = send_october_receipt_and_fetch_message_with(&tenant_email, BlindCopy::Omitted);
 
-    let message = get_mailpit_resource(&format!("/api/v1/message/{message_id}"));
     assert_eq!(array_field(&message, "Bcc"), "");
 }
 
