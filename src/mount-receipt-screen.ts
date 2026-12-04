@@ -43,12 +43,14 @@ const IDLE_TENANT_PROFILE_STATE: TenantProfileState = { status: "idle" };
 /**
  * Branche l'écran de quittance sur le balisage de `index.html` présent dans `root`,
  * puis charge la liste des modèles et celle des fiches locataire. La promesse se résout
- * une fois ces listes affichées.
+ * une fois ces listes affichées. `now` fournit l'instant du montage, dont le mois local
+ * préremplit la période.
  */
 export async function mountReceiptScreen(options: {
   readonly root: ParentNode;
   readonly gateway: ReceiptGateway;
   readonly tenantProfileGateway: TenantProfileGateway;
+  readonly now: () => Date;
 }): Promise<void> {
   const { gateway, tenantProfileGateway } = options;
   const elements = findReceiptScreenElements(options.root);
