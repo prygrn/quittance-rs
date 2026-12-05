@@ -167,12 +167,18 @@ button {
   max-width: 202px;
 }
 
-/* Le bouton de mode de période se place à droite des listes ou des champs de la période. */
+/* Le bouton de mode de période se place à droite des listes ou des champs de la période,
+   et passe à la ligne quand la police laisse trop peu de place au mois. */
 .period-picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  align-items: start;
+  align-items: flex-start;
+}
+
+.period-picker > .field-pair {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* Occupe la hauteur d'un libellé pour aligner le bouton sur les listes et les champs. */
@@ -190,9 +196,10 @@ button {
   white-space: nowrap;
 }
 
-/* L'année garde sa largeur naturelle et laisse au mois la place de son plus long nom. */
-.month-period {
+/* L'année garde sa largeur naturelle ; le mois ne descend jamais sous celle de son plus long nom. */
+.period-picker > .month-period {
   grid-template-columns: minmax(0, 1fr) auto;
+  min-width: max-content;
 }
 
 /* Le thème natif peint un fond gris qui évoque un champ désactivé : les listes de la période
