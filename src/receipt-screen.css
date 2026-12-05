@@ -188,12 +188,18 @@ button {
   max-width: 202px;
 }
 
-/* Le bouton de mode de période se place à droite des listes ou des champs de la période. */
+/* Le bouton de mode de période se place à droite des listes ou des champs de la période,
+   et passe à la ligne quand la police laisse trop peu de place au mois. */
 .period-picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  align-items: start;
+  align-items: flex-start;
+}
+
+.period-picker > .field-pair {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* Occupe la hauteur d'un libellé pour aligner le bouton sur les listes et les champs. */
@@ -209,6 +215,22 @@ button {
   height: auto;
   padding: 8px 14px;
   white-space: nowrap;
+}
+
+/* L'année garde sa largeur naturelle ; le mois ne descend jamais sous celle de son plus long nom. */
+.period-picker > .month-period {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: max-content;
+}
+
+/* Le thème natif peint un fond gris qui évoque un champ désactivé : les listes de la période
+   prennent le fond des champs texte, avec leur propre flèche. */
+.period-picker select {
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235a6372' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
 }
 
 label {
@@ -255,7 +277,7 @@ textarea[aria-invalid="true"] {
 input:disabled,
 textarea:disabled,
 select:disabled {
-  background: var(--locked);
+  background-color: var(--locked);
 }
 
 .numeric {
