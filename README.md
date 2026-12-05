@@ -13,7 +13,7 @@ Générateur de quittances de loyer, pour usage personnel (bailleur particulier)
 - Génération du document à partir du template (HTML/CSS → PDF)
 - Preview du document avant envoi
 - Signature manuscrite protégée contre la copie (voir ci-dessous)
-- Envoi automatique au locataire par email (SMTP), avec copie cachée au bailleur s'il coche « M'envoyer une copie cachée » à côté du destinataire
+- Envoi automatique au locataire par email (SMTP), avec copie cachée au bailleur s'il coche « M'envoyer une copie cachée » sous le destinataire
 - Fiches locataire qui préremplissent les quittances suivantes (voir [Fiches locataire](#fiches-locataire))
 
 La période d'une quittance se choisit par défaut au mois : un mois (de janvier à décembre) et une année (de l'année précédente à la suivante), préremplis avec le mois en cours. Elle couvre alors le mois entier, du 1er au dernier jour. Le bouton « Sélection manuelle » affiche à la place les dates de début et de fin (jj/mm/aaaa), préremplies avec les bornes du mois choisi ; le bouton « Mois entier » revient au choix du mois.
@@ -150,7 +150,7 @@ La CSP de `src-tauri/tauri.conf.json` n'autorise que les scripts et styles de l'
 
 ### Tests e2e
 
-`make test-e2e` construit l'app en release (`tauri build --no-bundle`, front embarqué), puis pilote son interface sous `xvfb-run` avec WebdriverIO et tauri-driver (`tests-e2e/`). Avant d'ouvrir chaque session, `beforeSession` lance tauri-driver et attend qu'il soit prêt à accepter les connexions. L'app y reçoit sa configuration par l'environnement : bailleur de test, signature `src-tauri/fixtures/signature.png`, envoi en clair vers Mailpit. Il faut donc :
+`make test-e2e` construit l'app en release (`tauri build --no-bundle`, front embarqué), puis pilote son interface sous `xvfb-run` avec WebdriverIO et tauri-driver (`tests-e2e/`). Aucune fenêtre ne s'ouvre sur le bureau, même sous Wayland. Avant d'ouvrir chaque session, `beforeSession` lance tauri-driver et attend qu'il soit prêt à accepter les connexions. L'app y reçoit sa configuration par l'environnement : bailleur de test, signature `src-tauri/fixtures/signature.png`, envoi en clair vers Mailpit. Il faut donc :
 
 - les outils de `make e2e-deps` ;
 - `CHROME_PATH`, chemin de Chromium ou Chrome ;
