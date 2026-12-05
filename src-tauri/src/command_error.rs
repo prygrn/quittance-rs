@@ -170,7 +170,7 @@ mod tests {
     use std::io;
     use std::path::PathBuf;
 
-    use quittance_core::{Party, PartyError, validate_receipt};
+    use quittance_core::{AddressError, Party, PartyError, validate_receipt};
     use quittance_template::{IssueDetails, render_html};
     use serde::Deserialize;
     use tauri::ipc::InvokeError;
@@ -180,14 +180,16 @@ mod tests {
     use quittance_tenant_profile::TenantProfileRepository;
     use quittance_tenant_profile::test_support::FakeTenantProfileStorage;
 
-    use crate::test_support::{date, from_ipc_json, sample_payload, to_ipc_json};
+    use crate::test_support::{
+        date, from_ipc_json, landlord_address_input, sample_payload, to_ipc_json,
+    };
 
     /// Erreur produite par `quittance-template` pour un total trop grand pour être écrit
     /// en lettres.
     fn amount_in_words_error() -> TemplateError {
         let landlord = Party::new(
             "Paul Durand",
-            "3 avenue Foch, 69006 Lyon",
+            &landlord_address_input(),
             "paul.durand@example.fr",
         )
         .unwrap();
@@ -267,7 +269,7 @@ mod tests {
     #[test]
     fn given_receipt_errors_when_converting_then_code_is_validation() {
         let errors = [
-            ReceiptError::MissingPropertyAddress,
+            ReceiptError::InvalidPropertyAddress(AddressError::MissingStreet),
             ReceiptError::InvalidTenant(PartyError::MissingEmail),
             ReceiptError::InvertedPeriod {
                 start: date(2026, 10, 31),
@@ -291,6 +293,9 @@ mod tests {
         let errors = [
             ConfigError::MissingVariable("LANDLORD_CITY"),
             ConfigError::InvalidLandlord(PartyError::InvalidEmail("paul".to_owned())),
+            ConfigError::InvalidLandlord(PartyError::InvalidAddress(
+                AddressError::InvalidPostalCode("6900".to_owned()),
+            )),
             ConfigError::InvalidSmtp(MailError::InvalidPort("smtp".to_owned())),
             ConfigError::UnknownExecutableLocation(io::Error::from(io::ErrorKind::NotFound)),
             ConfigError::UnreadableEnvFile {
@@ -406,7 +411,7 @@ mod tests {
         let errors = [
             TenantProfileError::UnknownTemplate("fancy".to_owned()),
             TenantProfileError::InvalidTenant(PartyError::MissingEmail),
-            TenantProfileError::MissingPropertyAddress,
+            TenantProfileError::InvalidPropertyAddress(AddressError::MissingCity),
             TenantProfileError::TotalOverflow {
                 rent_cents: u64::MAX,
                 charges_cents: 1,
@@ -456,7 +461,7 @@ mod tests {
                 Some("jeanne-martin"),
                 TenantProfileStorageError::Invalid {
                     id: id(),
-                    source: TenantProfileError::MissingPropertyAddress,
+                    source: TenantProfileError::InvalidPropertyAddress(AddressError::MissingCity),
                 },
             ),
             (

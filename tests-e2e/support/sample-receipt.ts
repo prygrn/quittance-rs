@@ -6,9 +6,13 @@
 export const SAMPLE_RECEIPT = {
   entries: {
     tenantName: "Jeanne Martin",
-    tenantAddress: "8 rue Victor Hugo, 75011 Paris",
+    tenantStreet: "8 rue Victor Hugo",
+    tenantPostalCode: "75011",
+    tenantCity: "Paris",
     tenantEmail: "jeanne.martin@example.fr",
-    propertyAddress: "12 rue des Lilas, 75011 Paris",
+    propertyStreet: "12 rue des Lilas",
+    propertyPostalCode: "75012",
+    propertyCity: "Paris",
     periodStart: "01/10/2026",
     periodEnd: "31/10/2026",
     rentAmount: "650",

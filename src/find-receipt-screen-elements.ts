@@ -4,9 +4,13 @@ import type { ReceiptScreenElements } from "./receipt-screen-elements";
 // Identifiants stables du balisage, repris par les tests et les futurs tests e2e.
 const RECEIPT_FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
   tenantName: "tenant-name",
-  tenantAddress: "tenant-address",
+  tenantStreet: "tenant-street",
+  tenantPostalCode: "tenant-postal-code",
+  tenantCity: "tenant-city",
   tenantEmail: "tenant-email",
-  propertyAddress: "property-address",
+  propertyStreet: "property-street",
+  propertyPostalCode: "property-postal-code",
+  propertyCity: "property-city",
   periodStart: "period-start",
   periodEnd: "period-end",
   rentAmount: "rent-amount",

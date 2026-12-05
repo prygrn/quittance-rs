@@ -104,10 +104,12 @@ mod tests {
     use quittance_template::{IssueDetails, render_html};
 
     use super::*;
+    use crate::address_payload::AddressPayload;
     use crate::app_config::{ConfigError, EnvFileProblem};
     use crate::test_support::{
         CHROME_PATH, DeliveryEvent, FAKE_PDF, FakeConfigSource, FakeDelivery, FakePdfArchive,
-        STANDARD_TEMPLATE_ID, complete_variables, date, sample_payload,
+        STANDARD_TEMPLATE_ID, complete_variables, date, landlord_address_input, sample_payload,
+        sample_property_address_payload,
     };
 
     /// Lendemain du paiement : distinct de toutes les dates de la saisie.
@@ -205,7 +207,7 @@ mod tests {
     fn expected_html() -> String {
         let landlord = Party::new(
             "Paul Durand",
-            "3 avenue Foch, 69006 Lyon",
+            &landlord_address_input(),
             "paul.durand@example.fr",
         )
         .unwrap();
@@ -287,7 +289,10 @@ mod tests {
     fn given_input_refused_by_core_when_previewing_then_code_is_validation() {
         let harness = Harness::new();
         let input = ReceiptInputPayload {
-            property_address: "  ".to_owned(),
+            property_address: AddressPayload {
+                street: "  ".to_owned(),
+                ..sample_property_address_payload()
+            },
             ..sample_payload()
         };
 
@@ -431,7 +436,7 @@ mod tests {
 
         let landlord = Party::new(
             "Paul Durand",
-            "3 avenue Foch, 69006 Lyon",
+            &landlord_address_input(),
             "paul.durand@example.fr",
         )
         .unwrap();

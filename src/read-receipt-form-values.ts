@@ -6,9 +6,13 @@ export function readReceiptFormValues(
 ): ReceiptFormValues {
   return {
     tenantName: fieldInputs.tenantName.value,
-    tenantAddress: fieldInputs.tenantAddress.value,
+    tenantStreet: fieldInputs.tenantStreet.value,
+    tenantPostalCode: fieldInputs.tenantPostalCode.value,
+    tenantCity: fieldInputs.tenantCity.value,
     tenantEmail: fieldInputs.tenantEmail.value,
-    propertyAddress: fieldInputs.propertyAddress.value,
+    propertyStreet: fieldInputs.propertyStreet.value,
+    propertyPostalCode: fieldInputs.propertyPostalCode.value,
+    propertyCity: fieldInputs.propertyCity.value,
     periodStart: fieldInputs.periodStart.value,
     periodEnd: fieldInputs.periodEnd.value,
     rentAmount: fieldInputs.rentAmount.value,

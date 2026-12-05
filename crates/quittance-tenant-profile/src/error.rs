@@ -1,6 +1,6 @@
 use std::io;
 
-use quittance_core::PartyError;
+use quittance_core::{AddressError, PartyError};
 use thiserror::Error;
 
 /// Contenu de fiche invalide, à l'enregistrement comme au chargement.
@@ -10,8 +10,8 @@ pub enum TenantProfileError {
     UnknownTemplate(String),
     #[error("invalid tenant: {0}")]
     InvalidTenant(#[from] PartyError),
-    #[error("property address is missing")]
-    MissingPropertyAddress,
+    #[error("property address is invalid: {0}")]
+    InvalidPropertyAddress(AddressError),
     #[error("total of rent ({rent_cents} cents) and charges ({charges_cents} cents) overflows")]
     TotalOverflow { rent_cents: u64, charges_cents: u64 },
     #[error("tenant name `{tenant_name}` yields an empty tenant profile id")]

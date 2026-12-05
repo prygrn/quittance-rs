@@ -39,9 +39,13 @@ describe("sending a receipt for the current month", () => {
     const expected = currentMonthReceipt(new Date());
     const {
       tenantName,
-      tenantAddress,
+      tenantStreet,
+      tenantPostalCode,
+      tenantCity,
       tenantEmail,
-      propertyAddress,
+      propertyStreet,
+      propertyPostalCode,
+      propertyCity,
       rentAmount,
       chargesAmount,
       paymentDate,
@@ -49,9 +53,13 @@ describe("sending a receipt for the current month", () => {
     await openReceiptScreen();
     await fillReceiptForm({
       tenantName,
-      tenantAddress,
+      tenantStreet,
+      tenantPostalCode,
+      tenantCity,
       tenantEmail,
-      propertyAddress,
+      propertyStreet,
+      propertyPostalCode,
+      propertyCity,
       rentAmount,
       chargesAmount,
       paymentDate,
