@@ -348,9 +348,28 @@ select:disabled {
 }
 
 .recipient-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
   margin: 0;
   font-size: 12.5px;
   color: var(--text-muted);
+}
+
+/* Case à cocher alignée à droite de la ligne « À : … », même quand elle passe à la ligne. */
+.blind-copy-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.blind-copy-option input {
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .recipient {

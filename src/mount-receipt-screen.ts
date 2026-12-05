@@ -1,4 +1,4 @@
-import type { CommandErrorCode, TenantProfileEntry, TenantProfilePayload } from "./api";
+import type { BlindCopy, CommandErrorCode, TenantProfileEntry, TenantProfilePayload } from "./api";
 import { canRequestPreview } from "./can-request-preview";
 import { canSaveTenantProfile } from "./can-save-tenant-profile";
 import { createOption } from "./create-option";
@@ -26,6 +26,7 @@ import {
   type PreviewRequest,
   type ScreenEvent,
 } from "./screen-state";
+import type { SendRequest } from "./send-request";
 import { validateTenantProfileForm } from "./tenant-profile-form";
 import type { TenantProfileGateway } from "./tenant-profile-gateway";
 import type { TenantProfileState } from "./tenant-profile-state";
@@ -75,6 +76,7 @@ export async function mountReceiptScreen(options: {
     templateLoadError: null,
     tenantProfileState: IDLE_TENANT_PROFILE_STATE,
     periodMode: "month",
+    lastSendBlindCopy: "none",
   };
   const showCurrentMonth = (): void => {
     showMonthPeriodOptions({
@@ -133,8 +135,12 @@ export async function mountReceiptScreen(options: {
   };
 
   // Choisir une fiche ne modifie pas la saisie : seul son chargement la remplace.
+  // La copie cachée ne change pas le PDF : la cocher garde l'aperçu à jour.
   const handleEdit = (event: Event): void => {
-    if (event.target !== elements.tenantProfileSelect) {
+    if (
+      event.target !== elements.tenantProfileSelect &&
+      event.target !== elements.blindCopyOption
+    ) {
       applyFormEdit();
     }
   };
@@ -181,7 +187,9 @@ export async function mountReceiptScreen(options: {
     if (state === previousState || state.status !== "sending") {
       return;
     }
-    const request: PreviewRequest = { input: state.input, templateId: state.templateId };
+    const blindCopy: BlindCopy = elements.blindCopyOption.checked ? "landlord" : "none";
+    model = { ...model, lastSendBlindCopy: blindCopy };
+    const request: SendRequest = { input: state.input, templateId: state.templateId, blindCopy };
     gateway.sendReceipt(request).then(
       () => dispatch({ type: "sendSucceeded" }),
       (reason: unknown) => {

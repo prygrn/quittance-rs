@@ -1,4 +1,4 @@
-import type { CommandErrorCode, TemplateInfo } from "./api";
+import type { BlindCopy, CommandErrorCode, TemplateInfo } from "./api";
 import type { PeriodMode } from "./period-mode";
 import type { ReceiptFormErrors } from "./receipt-form";
 import type { ScreenState } from "./screen-state";
@@ -22,4 +22,6 @@ export interface ReceiptScreenModel {
   readonly templateLoadError: CommandErrorCode | null;
   readonly tenantProfileState: TenantProfileState;
   readonly periodMode: PeriodMode;
+  /** Copie cachée demandée au dernier envoi, que mentionne son bandeau de succès. */
+  readonly lastSendBlindCopy: BlindCopy;
 }

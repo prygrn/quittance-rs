@@ -128,7 +128,7 @@ impl ReceiptConfig {
         })
     }
 
-    /// Bailleur, émetteur de la quittance et destinataire de sa copie cachée.
+    /// Bailleur, émetteur de la quittance et destinataire de sa copie cachée quand il la demande.
     pub fn landlord(&self) -> &Party {
         &self.landlord
     }

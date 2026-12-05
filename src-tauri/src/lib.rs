@@ -2,6 +2,7 @@
 //! derrière les commandes Tauri appelées par l'UI (`src/api.ts`).
 
 mod app_config;
+mod blind_copy_payload;
 mod blocking_dispatch;
 mod command_error;
 mod commands;
