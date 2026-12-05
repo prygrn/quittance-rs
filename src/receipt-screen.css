@@ -190,6 +190,21 @@ button {
   white-space: nowrap;
 }
 
+/* L'année garde sa largeur naturelle et laisse au mois la place de son plus long nom. */
+.month-period {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Le thème natif peint un fond gris qui évoque un champ désactivé : les listes de la période
+   prennent le fond des champs texte, avec leur propre flèche. */
+.period-picker select {
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235a6372' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
 label {
   font-size: 13px;
   font-weight: 600;
@@ -234,7 +249,7 @@ textarea[aria-invalid="true"] {
 input:disabled,
 textarea:disabled,
 select:disabled {
-  background: var(--locked);
+  background-color: var(--locked);
 }
 
 .numeric {
