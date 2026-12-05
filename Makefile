@@ -65,7 +65,8 @@ build-e2e-app:
 # Requiert `make e2e-deps`, CHROME_PATH et un Mailpit local (SMTP 1025, API 8025), vidé
 # avant chaque scénario.
 # Sous une session Wayland, GTK choisit WAYLAND_DISPLAY avant le DISPLAY de Xvfb et ouvrirait
-# les fenêtres de l'app sur le bureau : on le retire et on force le backend X11.
+# les fenêtres de l'app sur le bureau. GDK_BACKEND=x11 suffit pour GTK ; retirer WAYLAND_DISPLAY
+# protège aussi les autres processus lancés (WebKitWebDriver, outils non GTK) : garder les deux.
 test-e2e: build-e2e-app
 	env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run --auto-servernum npx wdio run tests-e2e/wdio.conf.ts
 
