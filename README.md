@@ -13,7 +13,7 @@ Générateur de quittances de loyer, pour usage personnel (bailleur particulier)
 - Génération du document à partir du template (HTML/CSS → PDF)
 - Preview du document avant envoi
 - Signature manuscrite protégée contre la copie (voir ci-dessous)
-- Envoi automatique au locataire par email (SMTP), avec copie cachée au bailleur s'il coche « M'envoyer une copie cachée » à côté du destinataire
+- Envoi automatique au locataire par email (SMTP), avec copie cachée au bailleur s'il coche « M'envoyer une copie cachée » sous le destinataire
 - Fiches locataire qui préremplissent les quittances suivantes (voir [Fiches locataire](#fiches-locataire))
 
 La période d'une quittance se choisit par défaut au mois : un mois (de janvier à décembre) et une année (de l'année précédente à la suivante), préremplis avec le mois en cours. Elle couvre alors le mois entier, du 1er au dernier jour. Le bouton « Sélection manuelle » affiche à la place les dates de début et de fin (jj/mm/aaaa), préremplies avec les bornes du mois choisi ; le bouton « Mois entier » revient au choix du mois.
