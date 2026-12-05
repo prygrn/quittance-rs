@@ -10,3 +10,6 @@ repository = "https://github.com/prygrn/quittance-rs"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[profile.dev.package."*"]
+debug = "line-tables-only"

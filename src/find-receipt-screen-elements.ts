@@ -77,6 +77,11 @@ export function findReceiptScreenElements(root: ParentNode): ReceiptScreenElemen
       selector: "#tenant-profile-failure .banner-text",
       type: HTMLElement,
     }),
+    periodMonthSelect: find({ selector: "#period-month", type: HTMLSelectElement }),
+    periodYearSelect: find({ selector: "#period-year", type: HTMLSelectElement }),
+    monthPeriodFields: find({ selector: "#month-period", type: HTMLElement }),
+    manualPeriodFields: find({ selector: "#manual-period", type: HTMLElement }),
+    periodModeButton: find({ selector: "#period-mode-button", type: HTMLButtonElement }),
     fieldInputs: mapFields((field) => requireTextField({ root, id: RECEIPT_FIELD_IDS[field] })),
     fieldErrorMessages: byField({
       selectorOf: (id) => `#${id}${FIELD_ERROR_ID_SUFFIX}`,
