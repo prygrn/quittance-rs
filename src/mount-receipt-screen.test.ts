@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import screenHtml from "../index.html?raw";
 import type {
+  BlindCopy,
   CommandErrorCode,
   ReceiptInput,
   TemplateInfo,
@@ -15,6 +16,7 @@ import { mountReceiptScreen } from "./mount-receipt-screen";
 import type { FieldErrorCode, ReceiptFormField, ReceiptFormValues } from "./receipt-form";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
+import type { SendRequest } from "./send-request";
 import { TENANT_PROFILE_FAILURE_MESSAGES } from "./tenant-profile-failure-messages";
 import type { TenantProfileGateway } from "./tenant-profile-gateway";
 
@@ -34,6 +36,12 @@ const FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
   chargesAmount: "charges-amount",
   paymentDate: "payment-date",
 };
+
+// Jour courant des tests, en heure locale : le 4 décembre 2026.
+const TODAY = new Date(2026, 11, 4, 10, 0);
+
+// Champs de la période tapée, affichés seulement en sélection manuelle.
+const MANUAL_PERIOD_FIELDS: readonly ReceiptFormField[] = ["periodStart", "periodEnd"];
 
 const TEMPLATES: readonly TemplateInfo[] = [
   { id: "standard", label: "Standard" },
@@ -139,8 +147,8 @@ const COMMAND_ERROR_CODES: readonly CommandErrorCode[] = [
 // Tout log d'erreur commence par son code entre crochets.
 const LOGGED_ERROR_CODE = /^\[UI_[A-Z_]+\] /;
 
-interface PendingCall<T> {
-  readonly request: PreviewRequest;
+interface PendingCall<T, Request = PreviewRequest> {
+  readonly request: Request;
   readonly resolve: (value: T) => void;
   readonly reject: (reason: unknown) => void;
 }
@@ -148,7 +156,7 @@ interface PendingCall<T> {
 interface FakeGateway {
   readonly gateway: ReceiptGateway;
   readonly previewCalls: PendingCall<string>[];
-  readonly sendCalls: PendingCall<void>[];
+  readonly sendCalls: PendingCall<void, SendRequest>[];
   readonly tenantProfiles: FakeTenantProfileGateway;
 }
 
@@ -170,14 +178,14 @@ interface FakeTenantProfileGateway {
 // Fake du backend : chaque commande reste en attente jusqu'à ce que le test la résolve.
 function createFakeGateway(templates: Promise<readonly TemplateInfo[]>): FakeGateway {
   const previewCalls: PendingCall<string>[] = [];
-  const sendCalls: PendingCall<void>[] = [];
+  const sendCalls: PendingCall<void, SendRequest>[] = [];
   const gateway: ReceiptGateway = {
     listTemplates: () => templates,
     renderPreview: (request: PreviewRequest) =>
       new Promise<string>((resolve, reject) => {
         previewCalls.push({ request, resolve, reject });
       }),
-    sendReceipt: (request: PreviewRequest) =>
+    sendReceipt: (request: SendRequest) =>
       new Promise<void>((resolve, reject) => {
         sendCalls.push({ request, resolve, reject });
       }),
@@ -213,6 +221,7 @@ function mountFake(fake: FakeGateway): Promise<void> {
     root: document,
     gateway: fake.gateway,
     tenantProfileGateway: fake.tenantProfiles.gateway,
+    now: () => TODAY,
   });
 }
 
@@ -241,6 +250,10 @@ function fieldInput(field: ReceiptFormField): HTMLInputElement | HTMLTextAreaEle
 }
 
 function typeInto(field: ReceiptFormField, value: string): void {
+  // Un utilisateur passe en sélection manuelle avant de taper une borne de la période.
+  if (MANUAL_PERIOD_FIELDS.includes(field) && fieldInput(field).closest("[hidden]") !== null) {
+    byId<HTMLButtonElement>("period-mode-button").click();
+  }
   const input = fieldInput(field);
   input.value = value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -921,7 +934,7 @@ describe("mountReceiptScreen: sending", () => {
 
     // Assert
     expect(fake.sendCalls.map((call) => call.request)).toEqual([
-      { input: FILLED_INPUT, templateId: "standard" },
+      { input: FILLED_INPUT, templateId: "standard", blindCopy: "none" },
     ]);
   });
 
@@ -1038,8 +1051,8 @@ describe("mountReceiptScreen: send failure", () => {
     // Assert
     expect(fake.previewCalls).toHaveLength(1);
     expect(fake.sendCalls.map((call) => call.request)).toEqual([
-      { input: FILLED_INPUT, templateId: "standard" },
-      { input: FILLED_INPUT, templateId: "standard" },
+      { input: FILLED_INPUT, templateId: "standard", blindCopy: "none" },
+      { input: FILLED_INPUT, templateId: "standard", blindCopy: "none" },
     ]);
     expect(isShown("send-success")).toBe(true);
     expect(isShown("retry-button")).toBe(false);
@@ -1860,5 +1873,446 @@ describe("mountReceiptScreen: tenant profile replacement", () => {
       COMMAND_ERROR_MESSAGES.tenantProfile.title,
     );
     expect(consoleError).toHaveBeenCalledWith(expect.stringMatching(LOGGED_ERROR_CODE), rejection);
+  });
+});
+
+const BLIND_COPY_LABEL = "M'envoyer une copie cachée";
+const BLIND_COPY_NOTICE = "Une copie cachée vous a été adressée pour vos archives.";
+
+function blindCopyOption(): HTMLInputElement {
+  return byId<HTMLInputElement>("blind-copy");
+}
+
+async function toggleBlindCopy(): Promise<void> {
+  blindCopyOption().click();
+  await settle();
+}
+
+async function sendPreviewedReceipt(fake: FakeGateway): Promise<void> {
+  await clickButton("send-button");
+  fake.sendCalls.at(-1)?.resolve();
+  await settle();
+}
+
+function sentBlindCopies(fake: FakeGateway): BlindCopy[] {
+  return fake.sendCalls.map((call) => call.request.blindCopy);
+}
+
+describe("mountReceiptScreen: blind copy", () => {
+  it("offers an unchecked blind copy option on the recipient line", async () => {
+    // Arrange
+    const fake = await mountScreen();
+
+    // Act
+    await previewFilledReceipt(fake);
+
+    // Assert
+    const option = blindCopyOption();
+    expect(option.type).toBe("checkbox");
+    expect(option.checked).toBe(false);
+    expect(option.closest("#recipient-line")).not.toBeNull();
+    expect(option.labels?.[0]?.textContent?.replace(/\s+/g, " ").trim()).toBe(BLIND_COPY_LABEL);
+  });
+
+  it("sends without blind copy while the option is unchecked", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["none"]);
+  });
+
+  it("sends a blind copy to the landlord when the option is checked", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["landlord"]);
+  });
+
+  it("sends without blind copy once the option is unchecked again", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["none"]);
+  });
+
+  it("keeps the preview up to date when the option is toggled", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await toggleBlindCopy();
+
+    // Assert
+    expect(statusText()).toBe("À jour");
+    expect(isShown("stale-banner")).toBe(false);
+    expect(isShown("preview-page")).toBe(true);
+    expect(byId<HTMLButtonElement>("send-button").disabled).toBe(false);
+    expect(fake.previewCalls).toHaveLength(1);
+  });
+
+  it("locks the option while sending", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await clickButton("send-button");
+
+    // Assert
+    expect(blindCopyOption().disabled).toBe(true);
+  });
+
+  it("mentions the blind copy in the success banner when it was requested", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    await sendPreviewedReceipt(fake);
+
+    // Assert
+    expect(isShown("send-success")).toBe(true);
+    expect(plainText("send-success")).toContain(BLIND_COPY_NOTICE);
+  });
+
+  it("does not mention a blind copy in the success banner when none was requested", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    // Act
+    await sendPreviewedReceipt(fake);
+
+    // Assert
+    expect(isShown("send-success")).toBe(true);
+    expect(plainText("send-success")).toContain(FILLED_INPUT.tenantEmail);
+    expect(plainText("send-success")).not.toContain(BLIND_COPY_NOTICE);
+  });
+
+  it("keeps the blind copy notice of a sent receipt when a send request is ignored", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+    await sendPreviewedReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("retry-button");
+
+    // Assert
+    expect(fake.sendCalls).toHaveLength(1);
+    expect(plainText("send-success")).toContain(BLIND_COPY_NOTICE);
+  });
+
+  it("retries a failed send with the option as checked at retry time", async () => {
+    // Arrange
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    await failSending(fake, "mail");
+    await toggleBlindCopy();
+
+    // Act
+    await clickButton("retry-button");
+
+    // Assert
+    expect(sentBlindCopies(fake)).toEqual(["none", "landlord"]);
+  });
+
+  it("leaves the option out of the saved tenant profile", async () => {
+    // Arrange
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+    await toggleBlindCopy();
+
+    // Act
+    chooseTemplate("compact");
+    await clickButton("save-tenant-profile-button");
+
+    // Assert
+    expect(fake.tenantProfiles.createCalls.map((call) => call.argument)).toEqual([MARIE_PROFILE]);
+  });
+});
+
+function chooseOption(options: { readonly id: string; readonly value: string }): void {
+  const select = byId<HTMLSelectElement>(options.id);
+  select.value = options.value;
+  select.dispatchEvent(new Event("input", { bubbles: true }));
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function chooseMonth(choice: { readonly month: string; readonly year: string }): void {
+  chooseOption({ id: "period-month", value: choice.month });
+  chooseOption({ id: "period-year", value: choice.year });
+}
+
+function optionsOf(id: string): { readonly value: string; readonly label: string }[] {
+  return Array.from(byId<HTMLSelectElement>(id).options).map((option) => ({
+    value: option.value,
+    label: (option.textContent ?? "").trim(),
+  }));
+}
+
+function isDisplayed(id: string): boolean {
+  return byId(id).closest("[hidden]") === null;
+}
+
+// Saisie complète hors période, laissée au sélecteur de mois.
+function fillAllButPeriod(): void {
+  (Object.keys(FILLED_VALUES) as ReceiptFormField[])
+    .filter((field) => !MANUAL_PERIOD_FIELDS.includes(field))
+    .forEach((field) => typeInto(field, FILLED_VALUES[field]));
+}
+
+async function previewChosenMonth(fake: FakeGateway): Promise<void> {
+  fillAllButPeriod();
+  await clickButton("preview-button");
+  fake.previewCalls.at(-1)?.resolve(PREVIEW_HTML);
+  await settle();
+}
+
+describe("mountReceiptScreen: month period", () => {
+  it("offers the current month by default instead of the typed period", async () => {
+    await mountScreen();
+
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("12");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2026");
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-year")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(isDisplayed("period-end")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+  });
+
+  it("names the twelve months in French", async () => {
+    await mountScreen();
+
+    expect(optionsOf("period-month")).toEqual(
+      [
+        "janvier",
+        "février",
+        "mars",
+        "avril",
+        "mai",
+        "juin",
+        "juillet",
+        "août",
+        "septembre",
+        "octobre",
+        "novembre",
+        "décembre",
+      ].map((label, index) => ({ value: String(index + 1), label })),
+    );
+  });
+
+  it("offers the previous, the current and the next year", async () => {
+    await mountScreen();
+
+    expect(optionsOf("period-year")).toEqual([
+      { value: "2025", label: "2025" },
+      { value: "2026", label: "2026" },
+      { value: "2027", label: "2027" },
+    ]);
+  });
+
+  it("previews the whole current month when the user keeps the default", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+    ]);
+  });
+
+  it("previews the chosen month from its first to its last day", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+    chooseMonth({ month: "2", year: "2027" });
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2027-02-01", periodEnd: "2027-02-28" },
+    ]);
+  });
+
+  it("switches to the typed period prefilled with the bounds of the chosen month", async () => {
+    await mountScreen();
+    chooseMonth({ month: "2", year: "2027" });
+
+    await clickButton("period-mode-button");
+
+    expect(isDisplayed("period-start")).toBe(true);
+    expect(isDisplayed("period-end")).toBe(true);
+    expect(fieldInput("periodStart").value).toBe("01/02/2027");
+    expect(fieldInput("periodEnd").value).toBe("28/02/2027");
+    expect(isDisplayed("period-month")).toBe(false);
+    expect(isDisplayed("period-year")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Mois entier");
+  });
+
+  it("keeps validating the typed bounds in manual selection", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+    await clickButton("period-mode-button");
+    typeInto("periodEnd", "30/11/2026");
+
+    await clickButton("preview-button");
+
+    expect(fieldErrorText("periodEnd")).toContain(FIELD_ERROR_MESSAGES.invertedPeriod);
+    expect(fake.previewCalls).toEqual([]);
+  });
+
+  it("clears the errors of the typed bounds when returning to the whole month", async () => {
+    await mountScreen();
+    fillAllButPeriod();
+    await clickButton("period-mode-button");
+    typeInto("periodEnd", "30/11/2026");
+    await clickButton("preview-button");
+
+    await clickButton("period-mode-button");
+
+    expect(isShown("period-end-error")).toBe(false);
+    expect(fieldInput("periodEnd").getAttribute("aria-invalid")).toBe("false");
+    expect(isShown("error-summary")).toBe(false);
+  });
+
+  it("returns to the chosen month with the whole month button", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+    chooseMonth({ month: "3", year: "2026" });
+    await clickButton("period-mode-button");
+    typeInto("periodStart", "10/03/2026");
+    typeInto("periodEnd", "20/03/2026");
+
+    await clickButton("period-mode-button");
+    await clickButton("preview-button");
+
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-03-01", periodEnd: "2026-03-31" },
+    ]);
+  });
+
+  it.each([
+    {
+      action: "choosing another month",
+      act: () => chooseOption({ id: "period-month", value: "11" }),
+    },
+    {
+      action: "choosing another year",
+      act: () => chooseOption({ id: "period-year", value: "2027" }),
+    },
+    {
+      action: "switching to manual selection",
+      act: () => byId<HTMLButtonElement>("period-mode-button").click(),
+    },
+  ])("invalidates the displayed preview when $action", async ({ act }) => {
+    const fake = await mountScreen();
+    await previewChosenMonth(fake);
+
+    act();
+    await settle();
+
+    expect(statusText()).toBe("À régénérer");
+    expect(byId<HTMLButtonElement>("send-button").disabled).toBe(true);
+  });
+
+  it("invalidates the displayed preview when returning to the whole month", async () => {
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    await clickButton("period-mode-button");
+
+    expect(statusText()).toBe("À régénérer");
+    expect(byId<HTMLButtonElement>("send-button").disabled).toBe(true);
+  });
+
+  it("keeps the chosen month when a tenant profile is loaded", async () => {
+    const fake = await mountScreen();
+    chooseMonth({ month: "4", year: "2027" });
+
+    await loadTenantProfile(fake, { id: "jeanne-martin", profile: JEANNE_PROFILE });
+
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("4");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2027");
+  });
+
+  it("returns to the current month when loading a tenant profile fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    chooseMonth({ month: "3", year: "2027" });
+    await clickButton("period-mode-button");
+
+    await failLoadingTenantProfile(fake, { code: "tenantProfile" });
+
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("12");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2026");
+    expect(fieldInput("periodStart").value).toBe("");
+    expect(fieldInput("periodEnd").value).toBe("");
+  });
+
+  it("previews the current month after a failed tenant profile loading", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    chooseMonth({ month: "3", year: "2027" });
+    await failLoadingTenantProfile(fake, { code: "tenantProfile" });
+    fillAllButPeriod();
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+    ]);
+  });
+
+  it("locks the period choice while sending", async () => {
+    const fake = await mountScreen();
+    await previewChosenMonth(fake);
+
+    await clickButton("send-button");
+
+    expect(isLocked(byId("period-month"))).toBe(true);
+    expect(isLocked(byId("period-year"))).toBe(true);
+    expect(isLocked(byId("period-mode-button"))).toBe(true);
+  });
+
+  it("sends the previewed month", async () => {
+    const fake = await mountScreen();
+    chooseMonth({ month: "1", year: "2025" });
+    await previewChosenMonth(fake);
+
+    await clickButton("send-button");
+
+    expect(fake.sendCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2025-01-01", periodEnd: "2025-01-31" },
+    ]);
   });
 });

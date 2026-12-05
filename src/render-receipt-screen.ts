@@ -7,6 +7,7 @@ import { isPreviewPending } from "./is-preview-pending";
 import { FIELD_ERROR_MESSAGES } from "./field-error-messages";
 import { formatEuroCents } from "./format-euro-cents";
 import type { ReceiptFormField, ReceiptFormValues } from "./receipt-form";
+import { renderPeriodControls } from "./render-period-controls";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { renderTenantProfileControls } from "./render-tenant-profile-controls";
@@ -25,6 +26,7 @@ const SCREEN_TEXTS = {
   MISSING_TOTAL: "—",
   SEND: "Envoyer",
   SENDING: "Envoi en cours…",
+  BLIND_COPY_SENT: "Une copie cachée vous a été adressée pour vos archives.",
   EMPTY_TITLE: "Aucun aperçu pour le moment",
   EMPTY_TEXT:
     "Remplissez le formulaire puis cliquez sur « Aperçu » pour vérifier la quittance avant de l'envoyer.",
@@ -78,6 +80,7 @@ export function renderReceiptScreen(options: {
   elements.form.setAttribute("aria-busy", String(isSending));
   renderFieldErrors({ elements, model });
   renderTenantProfileControls({ elements, model });
+  renderPeriodControls({ elements, model });
   setText({ element: elements.total, text: totalOf(formValues) });
   setText({ element: elements.announcement, text: announcementOf(model) });
 
@@ -93,6 +96,13 @@ export function renderReceiptScreen(options: {
     element: elements.sendSuccessRecipient,
     text: screenState.status === "sent" ? screenState.input.tenantEmail : "",
   });
+  setText({
+    element: elements.sendSuccessBlindCopy,
+    text:
+      screenState.status === "sent" && model.lastSendBlindCopy === "landlord"
+        ? SCREEN_TEXTS.BLIND_COPY_SENT
+        : "",
+  });
   elements.sendFailure.hidden = sendFailureCode === null;
   setText({ element: elements.sendFailureTitle, text: failureTitle(sendFailureCode) });
   setText({ element: elements.sendFailureText, text: failureText(sendFailureCode) });
@@ -103,6 +113,7 @@ export function renderReceiptScreen(options: {
     screenState.status !== "sent";
   elements.recipientLine.hidden = !hasRecipient;
   setText({ element: elements.recipient, text: hasRecipient ? recipient : "" });
+  elements.blindCopyOption.disabled = isSending;
 
   elements.previewButton.disabled = !canRequestPreview(model);
   elements.previewButton.setAttribute("aria-busy", String(isWaitingForPreview));

@@ -3,6 +3,7 @@
 
 use quittance_tenant_profile::DirectoryTenantProfileStorage;
 
+use crate::blind_copy_payload::BlindCopyPayload;
 use crate::blocking_dispatch::run_blocking;
 use crate::command_error::{CommandError, CommandErrorCode};
 use crate::config_source::EnvFileConfigSource;
@@ -41,16 +42,20 @@ pub async fn preview_receipt(
     )
 }
 
-/// Génère le PDF de la quittance et l'envoie au locataire, avec copie cachée au bailleur.
+/// Génère le PDF de la quittance et l'envoie au locataire. `blind_copy` (`blindCopy` côté
+/// UI) ajoute ou non le bailleur en copie cachée.
 #[tauri::command]
 pub async fn send_receipt(
     template_id: String,
     input: ReceiptInputPayload,
     issue_date: String,
+    blind_copy: BlindCopyPayload,
 ) -> Result<(), CommandError> {
     logged(
         run_blocking(move || {
-            with_system_service(|service| service.send(&template_id, input, issue_date))
+            with_system_service(|service| {
+                service.send(&template_id, input, issue_date, blind_copy.into())
+            })
         })
         .await,
     )

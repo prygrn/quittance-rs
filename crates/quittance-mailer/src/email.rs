@@ -2,7 +2,7 @@ use std::fmt;
 
 use quittance_core::{Date, Party, Receipt};
 
-use crate::MailError;
+use crate::{BlindCopy, MailError};
 
 /// Libellés fixes de l'email, en français comme la quittance.
 mod wording {
@@ -86,7 +86,7 @@ impl PdfAttachment {
 pub struct ReceiptEmail {
     sender: EmailContact,
     recipient: EmailContact,
-    blind_copy: String,
+    blind_copy: Option<String>,
     subject: String,
     body: String,
     attachment: PdfAttachment,
@@ -101,9 +101,9 @@ impl ReceiptEmail {
         &self.recipient
     }
 
-    /// Adresse en copie cachée : celle du bailleur, dont la copie sert d'archive.
-    pub fn blind_copy(&self) -> &str {
-        &self.blind_copy
+    /// Adresse en copie cachée : celle du bailleur quand il l'a demandée, sinon aucune.
+    pub fn blind_copy(&self) -> Option<&str> {
+        self.blind_copy.as_deref()
     }
 
     pub fn subject(&self) -> &str {
@@ -120,8 +120,13 @@ impl ReceiptEmail {
 }
 
 /// Construit l'email envoyé par le bailleur au locataire, quittance PDF en pièce jointe.
-/// La période est désignée par le mois de son début.
-pub fn build_receipt_email(receipt: &Receipt, pdf: Vec<u8>) -> Result<ReceiptEmail, MailError> {
+/// La période est désignée par le mois de son début. `blind_copy` choisit le destinataire
+/// de la copie cachée.
+pub fn build_receipt_email(
+    receipt: &Receipt,
+    pdf: Vec<u8>,
+    blind_copy: BlindCopy,
+) -> Result<ReceiptEmail, MailError> {
     if pdf.is_empty() {
         return Err(MailError::EmptyAttachment);
     }
@@ -132,7 +137,10 @@ pub fn build_receipt_email(receipt: &Receipt, pdf: Vec<u8>) -> Result<ReceiptEma
     Ok(ReceiptEmail {
         sender: EmailContact::from_party(landlord),
         recipient: EmailContact::from_party(tenant),
-        blind_copy: landlord.email().to_owned(),
+        blind_copy: match blind_copy {
+            BlindCopy::Landlord => Some(landlord.email().to_owned()),
+            BlindCopy::Omitted => None,
+        },
         subject: format!("{} {period_label}", wording::SUBJECT_PREFIX),
         body: format!(
             "Bonjour {},\n\n\
@@ -216,7 +224,12 @@ mod tests {
     }
 
     fn build_october_email() -> ReceiptEmail {
-        build_receipt_email(&sample_october_receipt(), PDF_CONTENT.to_vec()).unwrap()
+        build_receipt_email(
+            &sample_october_receipt(),
+            PDF_CONTENT.to_vec(),
+            BlindCopy::Landlord,
+        )
+        .unwrap()
     }
 
     #[test]
@@ -236,10 +249,20 @@ mod tests {
     }
 
     #[test]
-    fn given_receipt_when_building_email_then_landlord_is_blind_copied() {
+    fn given_landlord_blind_copy_when_building_email_then_landlord_is_blind_copied() {
         let email = build_october_email();
 
-        assert_eq!(email.blind_copy(), LANDLORD_EMAIL);
+        assert_eq!(email.blind_copy(), Some(LANDLORD_EMAIL));
+    }
+
+    #[test]
+    fn given_no_blind_copy_when_building_email_then_nobody_is_blind_copied() {
+        let receipt = sample_october_receipt();
+
+        let email =
+            build_receipt_email(&receipt, PDF_CONTENT.to_vec(), BlindCopy::Omitted).unwrap();
+
+        assert_eq!(email.blind_copy(), None);
     }
 
     #[test]
@@ -269,7 +292,8 @@ mod tests {
         for (period_start, month_name) in french_month_names {
             let receipt = sample_receipt_for_period(period_start, period_start);
 
-            let email = build_receipt_email(&receipt, PDF_CONTENT.to_vec()).unwrap();
+            let email =
+                build_receipt_email(&receipt, PDF_CONTENT.to_vec(), BlindCopy::Landlord).unwrap();
 
             assert_eq!(
                 email.subject(),
@@ -282,7 +306,8 @@ mod tests {
     fn given_period_spanning_two_months_when_building_email_then_subject_uses_starting_month() {
         let receipt = sample_receipt_for_period(date!(2026 - 12 - 15), date!(2027 - 01 - 14));
 
-        let email = build_receipt_email(&receipt, PDF_CONTENT.to_vec()).unwrap();
+        let email =
+            build_receipt_email(&receipt, PDF_CONTENT.to_vec(), BlindCopy::Landlord).unwrap();
 
         assert_eq!(email.subject(), "Quittance de loyer – décembre 2026");
     }
@@ -309,7 +334,8 @@ mod tests {
     fn given_single_digit_month_when_building_email_then_file_name_month_is_zero_padded() {
         let receipt = sample_receipt_for_period(date!(2026 - 03 - 01), date!(2026 - 03 - 31));
 
-        let email = build_receipt_email(&receipt, PDF_CONTENT.to_vec()).unwrap();
+        let email =
+            build_receipt_email(&receipt, PDF_CONTENT.to_vec(), BlindCopy::Landlord).unwrap();
 
         assert_eq!(email.attachment().file_name(), "quittance-2026-03.pdf");
     }
@@ -340,7 +366,7 @@ mod tests {
     fn given_empty_pdf_when_building_email_then_attachment_is_rejected() {
         let receipt = sample_october_receipt();
 
-        let result = build_receipt_email(&receipt, Vec::new());
+        let result = build_receipt_email(&receipt, Vec::new(), BlindCopy::Landlord);
 
         assert!(matches!(result, Err(MailError::EmptyAttachment)));
     }

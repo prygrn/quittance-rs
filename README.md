@@ -13,8 +13,10 @@ Générateur de quittances de loyer, pour usage personnel (bailleur particulier)
 - Génération du document à partir du template (HTML/CSS → PDF)
 - Preview du document avant envoi
 - Signature manuscrite protégée contre la copie (voir ci-dessous)
-- Envoi automatique au locataire par email (SMTP)
+- Envoi automatique au locataire par email (SMTP), avec copie cachée au bailleur s'il coche « M'envoyer une copie cachée » à côté du destinataire
 - Fiches locataire qui préremplissent les quittances suivantes (voir [Fiches locataire](#fiches-locataire))
+
+La période d'une quittance se choisit par défaut au mois : un mois (de janvier à décembre) et une année (de l'année précédente à la suivante), préremplis avec le mois en cours. Elle couvre alors le mois entier, du 1er au dernier jour. Le bouton « Sélection manuelle » affiche à la place les dates de début et de fin (jj/mm/aaaa), préremplies avec les bornes du mois choisi ; le bouton « Mois entier » revient au choix du mois.
 
 L'outil ne produit que des quittances, c'est-à-dire des attestations de paiement intégral du loyer et des charges d'une période. Un paiement partiel appelle un simple reçu, hors du périmètre de quittance-rs.
 
@@ -60,7 +62,7 @@ La documentation du comportement, ce sont les tests : chaque crate et chaque mod
 
 ## Configuration
 
-Copier `.env.example` en `.env` et le compléter : identité du bailleur, chemin de l'image de signature, chemin de Chromium, serveur SMTP. Le bailleur reçoit chaque quittance en copie cachée, qui sert d'archive.
+Copier `.env.example` en `.env` et le compléter : identité du bailleur, chemin de l'image de signature, chemin de Chromium, serveur SMTP. Le bailleur ne reçoit une quittance en copie cachée, à son adresse `LANDLORD_EMAIL`, que s'il coche la case prévue à l'envoi ; sinon, le dossier des messages envoyés de sa boîte mail en garde la trace.
 
 ### Emplacement du fichier `.env`
 
@@ -74,7 +76,7 @@ L'application lit le fichier `.env` placé **dans le même dossier que son exéc
 
 ## Fiches locataire
 
-Une fiche locataire évite de ressaisir chaque mois le même locataire. Elle enregistre tout ce qui préremplit une quittance : template, nom, adresse et email du locataire, adresse du logement, loyer et charges. Chaque adresse se compose du numéro et de la rue, du code postal (5 chiffres) et de la ville. La période et la date de paiement restent à saisir ; le bailleur reste dans `.env`.
+Une fiche locataire évite de ressaisir chaque mois le même locataire. Elle enregistre tout ce qui préremplit une quittance : template, nom, adresse et email du locataire, adresse du logement, loyer et charges. Chaque adresse se compose du numéro et de la rue, du code postal (5 chiffres) et de la ville. La période et la date de paiement restent à choisir à chaque quittance ; le bailleur reste dans `.env`.
 
 - **Dossier** : `fiches/`, **dans le même dossier que l'exécutable**, comme le `.env` (en développement : `target/debug/fiches/`). Il est créé au premier enregistrement ; tant qu'il n'existe pas, la liste est vide.
 - **Nommage** : un fichier `<id>.toml` par fiche. L'id dérive du nom du locataire : minuscules, accents français retirés (`é` → `e`, `ç` → `c`, `œ` → `oe`…), toute autre suite de caractères remplacée par `-`, sans `-` en tête ni en fin. « Hélène Dupont-Durand » devient `helene-dupont-durand.toml`. Au chargement, le nom du locataire doit encore donner le nom du fichier : `jeanne.toml` contenant « Jeanne Martin » est refusé. Pour changer le nom d'un locataire, enregistrer une nouvelle fiche depuis l'application.

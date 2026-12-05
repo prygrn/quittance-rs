@@ -201,40 +201,62 @@
                   </div>
                 </div>
               </fieldset>
-              <div class="field-pair">
-                <div class="field">
-                  <label for="period-start">Début de période</label>
-                  <input
-                    id="period-start"
-                    name="periodStart"
-                    class="numeric"
-                    type="text"
-                    inputmode="numeric"
-                    placeholder="jj/mm/aaaa"
-                    autocomplete="off"
-                    required
-                  />
-                  <p id="period-start-error" class="field-error" hidden>
-                    <span class="field-error-mark" aria-hidden="true">!</span>
-                    <span class="field-error-text"></span>
-                  </p>
+              <div class="period-picker">
+                <div id="month-period" class="field-pair">
+                  <div class="field">
+                    <label for="period-month">Mois</label>
+                    <select id="period-month" name="periodMonth"></select>
+                  </div>
+                  <div class="field">
+                    <label for="period-year">Année</label>
+                    <select id="period-year" name="periodYear"></select>
+                  </div>
+                </div>
+                <div id="manual-period" class="field-pair" hidden>
+                  <div class="field">
+                    <label for="period-start">Début de période</label>
+                    <input
+                      id="period-start"
+                      name="periodStart"
+                      class="numeric"
+                      type="text"
+                      inputmode="numeric"
+                      placeholder="jj/mm/aaaa"
+                      autocomplete="off"
+                      required
+                    />
+                    <p id="period-start-error" class="field-error" hidden>
+                      <span class="field-error-mark" aria-hidden="true">!</span>
+                      <span class="field-error-text"></span>
+                    </p>
+                  </div>
+                  <div class="field">
+                    <label for="period-end">Fin de période</label>
+                    <input
+                      id="period-end"
+                      name="periodEnd"
+                      class="numeric"
+                      type="text"
+                      inputmode="numeric"
+                      placeholder="jj/mm/aaaa"
+                      autocomplete="off"
+                      required
+                    />
+                    <p id="period-end-error" class="field-error" hidden>
+                      <span class="field-error-mark" aria-hidden="true">!</span>
+                      <span class="field-error-text"></span>
+                    </p>
+                  </div>
                 </div>
                 <div class="field">
-                  <label for="period-end">Fin de période</label>
-                  <input
-                    id="period-end"
-                    name="periodEnd"
-                    class="numeric"
-                    type="text"
-                    inputmode="numeric"
-                    placeholder="jj/mm/aaaa"
-                    autocomplete="off"
-                    required
-                  />
-                  <p id="period-end-error" class="field-error" hidden>
-                    <span class="field-error-mark" aria-hidden="true">!</span>
-                    <span class="field-error-text"></span>
-                  </p>
+                  <span class="period-mode-spacer" aria-hidden="true"></span>
+                  <button
+                    id="period-mode-button"
+                    class="button button-secondary period-mode-button"
+                    type="button"
+                  >
+                    Sélection manuelle
+                  </button>
                 </div>
               </div>
             </fieldset>
@@ -319,8 +341,8 @@
               <div class="banner-body">
                 <strong class="banner-title">Quittance envoyée</strong>
                 <span>
-                  Le mail est parti à <strong class="banner-recipient"></strong>. Une copie cachée
-                  vous a été adressée pour vos archives.
+                  Le mail est parti à <strong class="banner-recipient"></strong>.
+                  <span class="banner-blind-copy"></span>
                 </span>
               </div>
             </div>
@@ -333,7 +355,11 @@
             </div>
 
             <p id="recipient-line" class="recipient-line" hidden>
-              À : <span class="recipient"></span>
+              <span>À : <span class="recipient"></span></span>
+              <label class="blind-copy-option">
+                <input id="blind-copy" type="checkbox" />
+                M'envoyer une copie cachée
+              </label>
             </p>
 
             <div class="actions">

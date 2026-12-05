@@ -9,6 +9,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et l'app
 
 ### Changed
 
+- La période se choisit par défaut au mois (mois et année, préremplis avec le mois en cours) et couvre
+  le mois entier. Le bouton « Sélection manuelle » donne accès aux dates de début et de fin.
+- La copie cachée au bailleur devient facultative : une case « M'envoyer une copie cachée »,
+  décochée par défaut, la demande à chaque envoi. Le message de confirmation ne la mentionne que si
+  elle a été demandée.
 - Les adresses du locataire, du logement et du bailleur se composent du numéro et de la rue, du code
   postal (5 chiffres, France uniquement) et de la ville, saisis dans trois champs distincts. Sur la
   quittance, chaque adresse tient sur deux lignes ; la phrase « pour le logement sis … » reprend

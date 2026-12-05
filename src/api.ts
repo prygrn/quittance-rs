@@ -23,6 +23,12 @@ export interface ReceiptInput {
   paymentDate: string;
 }
 
+/**
+ * Copie cachée demandée à l'envoi, argument `blindCopy` de la commande `send_receipt`, hors
+ * de `ReceiptInput` : `landlord` l'adresse au bailleur, `none` n'en envoie aucune.
+ */
+export type BlindCopy = "landlord" | "none";
+
 /** Modèle de quittance proposé par le backend. */
 export interface TemplateInfo {
   id: string;

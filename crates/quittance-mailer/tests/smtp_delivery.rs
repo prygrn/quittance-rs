@@ -7,7 +7,7 @@ use std::net::TcpStream;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use quittance_core::{AddressInput, Party, ReceiptInput, validate_receipt};
-use quittance_mailer::{Mailer, SmtpConfig, SmtpMailer, build_receipt_email};
+use quittance_mailer::{BlindCopy, Mailer, SmtpConfig, SmtpMailer, build_receipt_email};
 use time::macros::date;
 
 const MAILPIT_HOST: &str = "127.0.0.1";
@@ -37,9 +37,13 @@ fn mailpit_mailer() -> SmtpMailer {
     SmtpMailer::new(&config).unwrap()
 }
 
-/// Envoie une quittance d'octobre 2026 au locataire donné et renvoie
-/// l'identifiant Mailpit du message reçu.
+/// Envoie une quittance d'octobre 2026 au locataire donné, avec copie cachée au bailleur,
+/// et renvoie l'identifiant Mailpit du message reçu.
 fn send_october_receipt(tenant_email: &str) -> String {
+    send_october_receipt_with(tenant_email, BlindCopy::Landlord)
+}
+
+fn send_october_receipt_with(tenant_email: &str, blind_copy: BlindCopy) -> String {
     let landlord = Party::new(
         LANDLORD_NAME,
         &AddressInput {
@@ -70,7 +74,7 @@ fn send_october_receipt(tenant_email: &str) -> String {
         payment_date: date!(2026 - 10 - 05),
     };
     let receipt = validate_receipt(landlord, input).unwrap();
-    let email = build_receipt_email(&receipt, PDF_CONTENT.to_vec()).unwrap();
+    let email = build_receipt_email(&receipt, PDF_CONTENT.to_vec(), blind_copy).unwrap();
 
     mailpit_mailer().send(&email).unwrap();
 
@@ -80,7 +84,14 @@ fn send_october_receipt(tenant_email: &str) -> String {
 
 /// Résumé JSON du message tel que Mailpit l'a reçu.
 fn send_october_receipt_and_fetch_message(tenant_email: &str) -> String {
-    let message_id = send_october_receipt(tenant_email);
+    send_october_receipt_and_fetch_message_with(tenant_email, BlindCopy::Landlord)
+}
+
+fn send_october_receipt_and_fetch_message_with(
+    tenant_email: &str,
+    blind_copy: BlindCopy,
+) -> String {
+    let message_id = send_october_receipt_with(tenant_email, blind_copy);
     get_mailpit_resource(&format!("/api/v1/message/{message_id}"))
 }
 
@@ -143,7 +154,7 @@ fn given_receipt_email_when_sending_through_smtp_then_landlord_is_sender() {
 }
 
 #[test]
-fn given_receipt_email_when_sending_through_smtp_then_landlord_receives_blind_copy() {
+fn given_landlord_blind_copy_when_sending_through_smtp_then_landlord_receives_blind_copy() {
     let tenant_email = unique_tenant_email("blind-copy");
 
     let message = send_october_receipt_and_fetch_message(&tenant_email);
@@ -151,6 +162,15 @@ fn given_receipt_email_when_sending_through_smtp_then_landlord_receives_blind_co
     let blind_copies = array_field(&message, "Bcc");
     assert!(blind_copies.contains(&address_entry(LANDLORD_EMAIL)));
     assert!(!blind_copies.contains(&address_entry(&tenant_email)));
+}
+
+#[test]
+fn given_no_blind_copy_when_sending_through_smtp_then_nobody_receives_blind_copy() {
+    let tenant_email = unique_tenant_email("no-blind-copy");
+
+    let message = send_october_receipt_and_fetch_message_with(&tenant_email, BlindCopy::Omitted);
+
+    assert_eq!(array_field(&message, "Bcc"), "");
 }
 
 #[test]

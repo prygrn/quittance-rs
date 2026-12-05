@@ -9,13 +9,15 @@ import { TIMEOUTS_MS } from "../support/timeouts-ms";
 import { waitForSingleMessage } from "../support/wait-for-single-message";
 
 const PDF_SIGNATURE = "%PDF-";
+const BLIND_COPY_OPTION_SELECTOR = "#blind-copy";
+const BLIND_COPY_NOTICE = "Une copie cachée vous a été adressée pour vos archives.";
 
 describe("sending a receipt", () => {
   beforeEach(async () => {
     await MAILPIT_CLIENT.deleteAllMessages();
   });
 
-  it("previews the entered receipt, then mails it as a PDF to the tenant with the landlord in Bcc", async () => {
+  it("previews the entered receipt, then mails it as a PDF to the tenant only, without Bcc by default", async () => {
     const { entries } = SAMPLE_RECEIPT;
     await openReceiptScreen();
     await fillReceiptForm(entries);
@@ -47,11 +49,16 @@ describe("sending a receipt", () => {
     const sendButton = $("#send-button");
     await sendButton.waitForEnabled({ timeout: TIMEOUTS_MS.preview });
     await sendButton.click();
-    await $("#send-success").waitForDisplayed({ timeout: TIMEOUTS_MS.send });
+    const sendSuccess = $("#send-success");
+    await sendSuccess.waitForDisplayed({ timeout: TIMEOUTS_MS.send });
+    assert.ok(
+      !(await sendSuccess.getText()).includes(BLIND_COPY_NOTICE),
+      "the success banner should not mention a blind copy",
+    );
 
     const message = await waitForSingleMessage();
     assert.deepEqual(message.toAddresses, [entries.tenantEmail]);
-    assert.deepEqual(message.bccAddresses, [TEST_LANDLORD.email]);
+    assert.deepEqual(message.bccAddresses, []);
     assert.equal(message.fromAddress, TEST_LANDLORD.email);
     assert.ok(
       message.subject.includes("octobre 2026"),
@@ -73,5 +80,27 @@ describe("sending a receipt", () => {
       PDF_SIGNATURE,
       "the attachment should be a PDF document",
     );
+  });
+
+  it("mails the receipt with the landlord in Bcc when the blind copy option is checked", async () => {
+    const { entries } = SAMPLE_RECEIPT;
+    await openReceiptScreen();
+    await fillReceiptForm(entries);
+    await $("#preview-button").click();
+    const sendButton = $("#send-button");
+    await sendButton.waitForEnabled({ timeout: TIMEOUTS_MS.preview });
+
+    await $(BLIND_COPY_OPTION_SELECTOR).click();
+    await sendButton.click();
+
+    const sendSuccess = $("#send-success");
+    await sendSuccess.waitForDisplayed({ timeout: TIMEOUTS_MS.send });
+    assert.ok(
+      (await sendSuccess.getText()).includes(BLIND_COPY_NOTICE),
+      "the success banner should mention the blind copy",
+    );
+    const message = await waitForSingleMessage();
+    assert.deepEqual(message.toAddresses, [entries.tenantEmail]);
+    assert.deepEqual(message.bccAddresses, [TEST_LANDLORD.email]);
   });
 });

@@ -3,6 +3,7 @@
 
 mod address_payload;
 mod app_config;
+mod blind_copy_payload;
 mod blocking_dispatch;
 mod command_error;
 mod commands;
