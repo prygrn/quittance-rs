@@ -1,4 +1,4 @@
-use quittance_core::{Money, Party};
+use quittance_core::{Address, AddressInput, Money, Party};
 
 use crate::{TenantProfileError, TenantProfileId};
 
@@ -7,21 +7,21 @@ use crate::{TenantProfileError, TenantProfileId};
 pub struct TenantProfileFields {
     pub template_id: String,
     pub tenant_name: String,
-    pub tenant_address: String,
+    pub tenant_address: AddressInput,
     pub tenant_email: String,
-    pub property_address: String,
+    pub property_address: AddressInput,
     pub rent_cents: u64,
     pub charges_cents: u64,
 }
 
-/// Fiche validée : template connu, locataire valide, adresse du logement renseignée,
+/// Fiche validée : template connu, locataire valide, adresse du logement valide,
 /// total `rent + charges` sans débordement, id non vide.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TenantProfile {
     id: TenantProfileId,
     template_id: String,
     tenant: Party,
-    property_address: String,
+    property_address: Address,
     rent: Money,
     charges: Money,
 }
@@ -41,10 +41,8 @@ impl TenantProfile {
             &fields.tenant_address,
             &fields.tenant_email,
         )?;
-        let property_address = fields.property_address.trim();
-        if property_address.is_empty() {
-            return Err(TenantProfileError::MissingPropertyAddress);
-        }
+        let property_address = Address::new(&fields.property_address)
+            .map_err(TenantProfileError::InvalidPropertyAddress)?;
         if fields
             .rent_cents
             .checked_add(fields.charges_cents)
@@ -59,7 +57,7 @@ impl TenantProfile {
             id: TenantProfileId::from_tenant_name(tenant.name())?,
             template_id: fields.template_id,
             tenant,
-            property_address: property_address.to_owned(),
+            property_address,
             rent: Money::from_cents(fields.rent_cents),
             charges: Money::from_cents(fields.charges_cents),
         })
@@ -77,7 +75,7 @@ impl TenantProfile {
         &self.tenant
     }
 
-    pub fn property_address(&self) -> &str {
+    pub fn property_address(&self) -> &Address {
         &self.property_address
     }
 
@@ -92,16 +90,21 @@ impl TenantProfile {
 
 #[cfg(test)]
 mod tests {
-    use quittance_core::PartyError;
+    use quittance_core::{AddressError, PartyError};
 
     use super::*;
-    use crate::test_fixtures::{KNOWN_TEMPLATE_IDS, sample_fields};
+    use crate::test_fixtures::{
+        KNOWN_TEMPLATE_IDS, property_address, sample_fields, tenant_address,
+    };
 
     #[test]
     fn given_valid_fields_when_creating_profile_then_it_exposes_trimmed_values() {
         let fields = TenantProfileFields {
             tenant_name: "  Jeanne Martin ".to_owned(),
-            property_address: " 12 rue des Lilas, 75011 Paris ".to_owned(),
+            property_address: AddressInput {
+                street: " 12 rue des Lilas ".to_owned(),
+                ..property_address()
+            },
             ..sample_fields()
         };
 
@@ -110,9 +113,15 @@ mod tests {
         assert_eq!(profile.id().as_str(), "jeanne-martin");
         assert_eq!(profile.template_id(), "standard");
         assert_eq!(profile.tenant().name(), "Jeanne Martin");
-        assert_eq!(profile.tenant().address(), "8 rue Victor Hugo, 75011 Paris");
+        assert_eq!(
+            profile.tenant().address(),
+            &Address::new(&tenant_address()).unwrap()
+        );
         assert_eq!(profile.tenant().email(), "jeanne.martin@example.fr");
-        assert_eq!(profile.property_address(), "12 rue des Lilas, 75011 Paris");
+        assert_eq!(
+            profile.property_address(),
+            &Address::new(&property_address()).unwrap()
+        );
         assert_eq!(profile.rent(), Money::from_cents(65_000));
         assert_eq!(profile.charges(), Money::from_cents(5_050));
     }
@@ -153,15 +162,64 @@ mod tests {
     }
 
     #[test]
-    fn given_blank_property_address_when_creating_profile_then_it_is_rejected() {
+    fn given_invalid_tenant_address_when_creating_profile_then_party_error_is_reported() {
         let fields = TenantProfileFields {
-            property_address: "   ".to_owned(),
+            tenant_address: AddressInput {
+                postal_code: "750110".to_owned(),
+                ..tenant_address()
+            },
             ..sample_fields()
         };
 
         let result = TenantProfile::new(fields, KNOWN_TEMPLATE_IDS);
 
-        assert_eq!(result, Err(TenantProfileError::MissingPropertyAddress));
+        assert_eq!(
+            result,
+            Err(TenantProfileError::InvalidTenant(
+                PartyError::InvalidAddress(AddressError::InvalidPostalCode("750110".to_owned()))
+            ))
+        );
+    }
+
+    #[test]
+    fn given_invalid_property_address_when_creating_profile_then_it_is_rejected() {
+        let invalid_addresses = [
+            (
+                AddressInput {
+                    street: "   ".to_owned(),
+                    ..property_address()
+                },
+                AddressError::MissingStreet,
+            ),
+            (
+                AddressInput {
+                    postal_code: "75 011".to_owned(),
+                    ..property_address()
+                },
+                AddressError::InvalidPostalCode("75 011".to_owned()),
+            ),
+            (
+                AddressInput {
+                    city: String::new(),
+                    ..property_address()
+                },
+                AddressError::MissingCity,
+            ),
+        ];
+
+        for (invalid_address, expected_error) in invalid_addresses {
+            let fields = TenantProfileFields {
+                property_address: invalid_address,
+                ..sample_fields()
+            };
+
+            let result = TenantProfile::new(fields, KNOWN_TEMPLATE_IDS);
+
+            assert_eq!(
+                result,
+                Err(TenantProfileError::InvalidPropertyAddress(expected_error))
+            );
+        }
     }
 
     #[test]

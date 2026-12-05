@@ -10,11 +10,19 @@ function tenantProfileFileContents(rent: string): string {
   return [
     `template_id = "${TEMPLATE_ID}"`,
     `tenant_name = "${entries.tenantName}"`,
-    `tenant_address = "${entries.tenantAddress}"`,
     `tenant_email = "${entries.tenantEmail}"`,
-    `property_address = "${entries.propertyAddress}"`,
     `rent = "${rent}"`,
     `charges = "${entries.chargesAmount}"`,
+    "",
+    "[tenant_address]",
+    `street = "${entries.tenantStreet}"`,
+    `postal_code = "${entries.tenantPostalCode}"`,
+    `city = "${entries.tenantCity}"`,
+    "",
+    "[property_address]",
+    `street = "${entries.propertyStreet}"`,
+    `postal_code = "${entries.propertyPostalCode}"`,
+    `city = "${entries.propertyCity}"`,
   ]
     .map((line) => `${line}\n`)
     .join("");
@@ -38,9 +46,13 @@ export const SAMPLE_TENANT_PROFILE = {
   // Champs préremplis par la fiche : les montants y sont réécrits avec deux décimales.
   prefilledEntries: {
     tenantName: entries.tenantName,
-    tenantAddress: entries.tenantAddress,
+    tenantStreet: entries.tenantStreet,
+    tenantPostalCode: entries.tenantPostalCode,
+    tenantCity: entries.tenantCity,
     tenantEmail: entries.tenantEmail,
-    propertyAddress: entries.propertyAddress,
+    propertyStreet: entries.propertyStreet,
+    propertyPostalCode: entries.propertyPostalCode,
+    propertyCity: entries.propertyCity,
     rentAmount: "650,00",
     chargesAmount: entries.chargesAmount,
   },

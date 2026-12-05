@@ -100,7 +100,7 @@ fn parse_address(email: &str) -> Result<Address, MailError> {
 mod tests {
     use std::collections::HashMap;
 
-    use quittance_core::{Party, ReceiptInput, validate_receipt};
+    use quittance_core::{AddressInput, Party, ReceiptInput, validate_receipt};
     use time::macros::date;
 
     use super::*;
@@ -115,13 +115,29 @@ mod tests {
     }
 
     fn sample_email_with(blind_copy: BlindCopy) -> ReceiptEmail {
-        let landlord =
-            Party::new("Paul Durand", "3 avenue Foch, 69006 Lyon", LANDLORD_EMAIL).unwrap();
+        let landlord = Party::new(
+            "Paul Durand",
+            &AddressInput {
+                street: "3 avenue Foch".to_owned(),
+                postal_code: "69006".to_owned(),
+                city: "Lyon".to_owned(),
+            },
+            LANDLORD_EMAIL,
+        )
+        .unwrap();
         let input = ReceiptInput {
             tenant_name: "Jeanne Martin".to_owned(),
-            tenant_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+            tenant_address: AddressInput {
+                street: "12 rue des Lilas".to_owned(),
+                postal_code: "75011".to_owned(),
+                city: "Paris".to_owned(),
+            },
             tenant_email: TENANT_EMAIL.to_owned(),
-            property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+            property_address: AddressInput {
+                street: "12 rue des Lilas".to_owned(),
+                postal_code: "75011".to_owned(),
+                city: "Paris".to_owned(),
+            },
             period_start: date!(2026 - 10 - 01),
             period_end: date!(2026 - 10 - 31),
             rent_cents: 85_000,

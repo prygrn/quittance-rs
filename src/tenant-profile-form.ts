@@ -1,14 +1,19 @@
 import { parseAmountCents } from "./amount";
 import type { TenantProfilePayload } from "./api";
 import { isWellFormedEmail } from "./email";
+import { isFrenchPostalCode } from "./is-french-postal-code";
 import type { FieldErrorCode, ReceiptFormValues } from "./receipt-form";
 
 /** Champs du formulaire repris par une fiche locataire : ni la période ni la date de paiement. */
 export type TenantProfileFormField =
   | "tenantName"
-  | "tenantAddress"
+  | "tenantStreet"
+  | "tenantPostalCode"
+  | "tenantCity"
   | "tenantEmail"
-  | "propertyAddress"
+  | "propertyStreet"
+  | "propertyPostalCode"
+  | "propertyCity"
   | "rentAmount"
   | "chargesAmount";
 
@@ -24,16 +29,22 @@ export type TenantProfileFormResult =
   | { isValid: false; errors: TenantProfileFormErrors };
 
 type AmountField = "rentAmount" | "chargesAmount";
+type PostalCodeField = "tenantPostalCode" | "propertyPostalCode";
 
 const TENANT_PROFILE_FORM_FIELDS: readonly TenantProfileFormField[] = [
   "tenantName",
-  "tenantAddress",
+  "tenantStreet",
+  "tenantPostalCode",
+  "tenantCity",
   "tenantEmail",
-  "propertyAddress",
+  "propertyStreet",
+  "propertyPostalCode",
+  "propertyCity",
   "rentAmount",
   "chargesAmount",
 ];
 const AMOUNT_FIELDS: readonly AmountField[] = ["rentAmount", "chargesAmount"];
+const POSTAL_CODE_FIELDS: readonly PostalCodeField[] = ["tenantPostalCode", "propertyPostalCode"];
 
 /**
  * Nettoie et valide les champs d'une fiche ; renvoie soit son contenu, soit une erreur par
@@ -45,9 +56,13 @@ export function validateTenantProfileForm(
   // Liste blanche : seuls les champs connus du formulaire sont recopiés.
   const trimmed: TenantProfileFormValues = {
     tenantName: values.tenantName.trim(),
-    tenantAddress: values.tenantAddress.trim(),
+    tenantStreet: values.tenantStreet.trim(),
+    tenantPostalCode: values.tenantPostalCode.trim(),
+    tenantCity: values.tenantCity.trim(),
     tenantEmail: values.tenantEmail.trim(),
-    propertyAddress: values.propertyAddress.trim(),
+    propertyStreet: values.propertyStreet.trim(),
+    propertyPostalCode: values.propertyPostalCode.trim(),
+    propertyCity: values.propertyCity.trim(),
     rentAmount: values.rentAmount.trim(),
     chargesAmount: values.chargesAmount.trim(),
   };
@@ -61,6 +76,11 @@ export function validateTenantProfileForm(
   }
   if (errors.tenantEmail === undefined && !isWellFormedEmail(trimmed.tenantEmail)) {
     errors.tenantEmail = "invalidEmail";
+  }
+  for (const field of POSTAL_CODE_FIELDS) {
+    if (errors[field] === undefined && !isFrenchPostalCode(trimmed[field])) {
+      errors[field] = "invalidPostalCode";
+    }
   }
   const amountCents: Partial<Record<AmountField, number>> = {};
   for (const field of AMOUNT_FIELDS) {
@@ -86,9 +106,17 @@ export function validateTenantProfileForm(
     isValid: true,
     fields: {
       tenantName: trimmed.tenantName,
-      tenantAddress: trimmed.tenantAddress,
+      tenantAddress: {
+        street: trimmed.tenantStreet,
+        postalCode: trimmed.tenantPostalCode,
+        city: trimmed.tenantCity,
+      },
       tenantEmail: trimmed.tenantEmail,
-      propertyAddress: trimmed.propertyAddress,
+      propertyAddress: {
+        street: trimmed.propertyStreet,
+        postalCode: trimmed.propertyPostalCode,
+        city: trimmed.propertyCity,
+      },
       rentCents: amountCents.rentAmount,
       chargesCents: amountCents.chargesAmount,
     },

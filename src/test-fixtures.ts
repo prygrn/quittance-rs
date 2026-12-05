@@ -6,9 +6,13 @@ import type { ReceiptFormValues } from "./receipt-form";
 export function sampleReceiptFormValues(): ReceiptFormValues {
   return {
     tenantName: "Jeanne Martin",
-    tenantAddress: "12 rue des Lilas, 75011 Paris",
+    tenantStreet: "8 rue Victor Hugo",
+    tenantPostalCode: "75011",
+    tenantCity: "Paris",
     tenantEmail: "jeanne.martin@example.fr",
-    propertyAddress: "12 rue des Lilas, 75011 Paris",
+    propertyStreet: "12 rue des Lilas",
+    propertyPostalCode: "75012",
+    propertyCity: "Paris",
     periodStart: "2026-10-01",
     periodEnd: "2026-10-31",
     rentAmount: "650",
@@ -20,9 +24,9 @@ export function sampleReceiptFormValues(): ReceiptFormValues {
 export function sampleReceiptInput(): ReceiptInput {
   return {
     tenantName: "Jeanne Martin",
-    tenantAddress: "12 rue des Lilas, 75011 Paris",
+    tenantAddress: { street: "8 rue Victor Hugo", postalCode: "75011", city: "Paris" },
     tenantEmail: "jeanne.martin@example.fr",
-    propertyAddress: "12 rue des Lilas, 75011 Paris",
+    propertyAddress: { street: "12 rue des Lilas", postalCode: "75012", city: "Paris" },
     periodStart: "2026-10-01",
     periodEnd: "2026-10-31",
     rentCents: 65_000,

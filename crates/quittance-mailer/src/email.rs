@@ -175,7 +175,7 @@ fn month_number(date: Date) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use quittance_core::{Date, Party, ReceiptInput, validate_receipt};
+    use quittance_core::{AddressInput, Date, Party, ReceiptInput, validate_receipt};
     use time::macros::date;
 
     use super::*;
@@ -187,13 +187,29 @@ mod tests {
     const PDF_CONTENT: &[u8] = b"%PDF-1.7 quittance";
 
     fn sample_receipt_for_period(period_start: Date, period_end: Date) -> Receipt {
-        let landlord =
-            Party::new(LANDLORD_NAME, "3 avenue Foch, 69006 Lyon", LANDLORD_EMAIL).unwrap();
+        let landlord = Party::new(
+            LANDLORD_NAME,
+            &AddressInput {
+                street: "3 avenue Foch".to_owned(),
+                postal_code: "69006".to_owned(),
+                city: "Lyon".to_owned(),
+            },
+            LANDLORD_EMAIL,
+        )
+        .unwrap();
         let input = ReceiptInput {
             tenant_name: TENANT_NAME.to_owned(),
-            tenant_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+            tenant_address: AddressInput {
+                street: "12 rue des Lilas".to_owned(),
+                postal_code: "75011".to_owned(),
+                city: "Paris".to_owned(),
+            },
             tenant_email: TENANT_EMAIL.to_owned(),
-            property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+            property_address: AddressInput {
+                street: "12 rue des Lilas".to_owned(),
+                postal_code: "75011".to_owned(),
+                city: "Paris".to_owned(),
+            },
             period_start,
             period_end,
             rent_cents: 85_000,

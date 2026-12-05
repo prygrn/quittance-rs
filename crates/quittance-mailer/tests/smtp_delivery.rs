@@ -6,7 +6,7 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use quittance_core::{Party, ReceiptInput, validate_receipt};
+use quittance_core::{AddressInput, Party, ReceiptInput, validate_receipt};
 use quittance_mailer::{BlindCopy, Mailer, SmtpConfig, SmtpMailer, build_receipt_email};
 use time::macros::date;
 
@@ -44,12 +44,29 @@ fn send_october_receipt(tenant_email: &str) -> String {
 }
 
 fn send_october_receipt_with(tenant_email: &str, blind_copy: BlindCopy) -> String {
-    let landlord = Party::new(LANDLORD_NAME, "3 avenue Foch, 69006 Lyon", LANDLORD_EMAIL).unwrap();
+    let landlord = Party::new(
+        LANDLORD_NAME,
+        &AddressInput {
+            street: "3 avenue Foch".to_owned(),
+            postal_code: "69006".to_owned(),
+            city: "Lyon".to_owned(),
+        },
+        LANDLORD_EMAIL,
+    )
+    .unwrap();
     let input = ReceiptInput {
         tenant_name: "Jeanne Martin".to_owned(),
-        tenant_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+        tenant_address: AddressInput {
+            street: "12 rue des Lilas".to_owned(),
+            postal_code: "75011".to_owned(),
+            city: "Paris".to_owned(),
+        },
         tenant_email: tenant_email.to_owned(),
-        property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+        property_address: AddressInput {
+            street: "12 rue des Lilas".to_owned(),
+            postal_code: "75011".to_owned(),
+            city: "Paris".to_owned(),
+        },
         period_start: date!(2026 - 10 - 01),
         period_end: date!(2026 - 10 - 31),
         rent_cents: 85_000,

@@ -1,25 +1,22 @@
-use crate::PartyError;
+use crate::{Address, AddressInput, PartyError};
 
 /// Bailleur ou locataire. L'email est obligatoire : le bail reconnaît les échanges
 /// par email comme preuve, et il identifie le locataire sur la quittance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Party {
     name: String,
-    address: String,
+    address: Address,
     email: String,
 }
 
 impl Party {
-    pub fn new(name: &str, address: &str, email: &str) -> Result<Self, PartyError> {
+    pub fn new(name: &str, address: &AddressInput, email: &str) -> Result<Self, PartyError> {
         let name = name.trim();
-        let address = address.trim();
         let email = email.trim();
         if name.is_empty() {
             return Err(PartyError::MissingName);
         }
-        if address.is_empty() {
-            return Err(PartyError::MissingAddress);
-        }
+        let address = Address::new(address)?;
         if email.is_empty() {
             return Err(PartyError::MissingEmail);
         }
@@ -28,7 +25,7 @@ impl Party {
         }
         Ok(Self {
             name: name.to_owned(),
-            address: address.to_owned(),
+            address,
             email: email.to_owned(),
         })
     }
@@ -37,7 +34,7 @@ impl Party {
         &self.name
     }
 
-    pub fn address(&self) -> &str {
+    pub fn address(&self) -> &Address {
         &self.address
     }
 
@@ -99,51 +96,90 @@ fn is_well_formed_domain_label(label: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::AddressError;
 
     const NAME: &str = "Jeanne Martin";
-    const ADDRESS: &str = "12 rue des Lilas, 75011 Paris";
     const EMAIL: &str = "jeanne.martin@example.fr";
+
+    fn address() -> AddressInput {
+        AddressInput {
+            street: "12 rue des Lilas".to_owned(),
+            postal_code: "75011".to_owned(),
+            city: "Paris".to_owned(),
+        }
+    }
 
     #[test]
     fn given_valid_fields_when_creating_party_then_it_exposes_them() {
-        let party = Party::new(NAME, ADDRESS, EMAIL).unwrap();
+        let party = Party::new(NAME, &address(), EMAIL).unwrap();
 
         assert_eq!(party.name(), NAME);
-        assert_eq!(party.address(), ADDRESS);
+        assert_eq!(party.address(), &Address::new(&address()).unwrap());
         assert_eq!(party.email(), EMAIL);
     }
 
     #[test]
     fn given_fields_surrounded_by_spaces_when_creating_party_then_they_are_trimmed() {
+        let address_with_spaces = AddressInput {
+            street: "\t12 rue des Lilas\n".to_owned(),
+            ..address()
+        };
+
         let party = Party::new(
             "  Jeanne Martin ",
-            "\t12 rue des Lilas, 75011 Paris\n",
+            &address_with_spaces,
             " jeanne.martin@example.fr  ",
         )
         .unwrap();
 
         assert_eq!(party.name(), NAME);
-        assert_eq!(party.address(), ADDRESS);
+        assert_eq!(party.address().street(), "12 rue des Lilas");
         assert_eq!(party.email(), EMAIL);
     }
 
     #[test]
     fn given_blank_name_when_creating_party_then_name_is_missing() {
-        let result = Party::new("   ", ADDRESS, EMAIL);
+        let result = Party::new("   ", &address(), EMAIL);
 
         assert_eq!(result, Err(PartyError::MissingName));
     }
 
     #[test]
-    fn given_empty_address_when_creating_party_then_address_is_missing() {
-        let result = Party::new(NAME, "", EMAIL);
+    fn given_invalid_address_when_creating_party_then_address_error_is_reported() {
+        let invalid_addresses = [
+            (
+                AddressInput {
+                    street: String::new(),
+                    ..address()
+                },
+                AddressError::MissingStreet,
+            ),
+            (
+                AddressInput {
+                    postal_code: "7501".to_owned(),
+                    ..address()
+                },
+                AddressError::InvalidPostalCode("7501".to_owned()),
+            ),
+            (
+                AddressInput {
+                    city: " ".to_owned(),
+                    ..address()
+                },
+                AddressError::MissingCity,
+            ),
+        ];
 
-        assert_eq!(result, Err(PartyError::MissingAddress));
+        for (invalid_address, expected_error) in invalid_addresses {
+            let result = Party::new(NAME, &invalid_address, EMAIL);
+
+            assert_eq!(result, Err(PartyError::InvalidAddress(expected_error)));
+        }
     }
 
     #[test]
     fn given_blank_email_when_creating_party_then_email_is_missing() {
-        let result = Party::new(NAME, ADDRESS, "  ");
+        let result = Party::new(NAME, &address(), "  ");
 
         assert_eq!(result, Err(PartyError::MissingEmail));
     }
@@ -220,7 +256,7 @@ mod tests {
         ];
 
         for email in well_formed_emails {
-            let result = Party::new(NAME, ADDRESS, email);
+            let result = Party::new(NAME, &address(), email);
 
             assert!(result.is_ok(), "{email} should be accepted, got {result:?}");
         }
@@ -228,7 +264,7 @@ mod tests {
 
     fn assert_each_email_is_rejected(emails: &[&str]) {
         for email in emails {
-            let result = Party::new(NAME, ADDRESS, email);
+            let result = Party::new(NAME, &address(), email);
 
             assert!(
                 matches!(result, Err(PartyError::InvalidEmail(_))),

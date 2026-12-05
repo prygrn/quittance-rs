@@ -9,9 +9,13 @@ function readField(field: keyof ReceiptFormEntries): Promise<string> {
 export async function readReceiptForm(): Promise<ReceiptFormEntries> {
   return {
     tenantName: await readField("tenantName"),
-    tenantAddress: await readField("tenantAddress"),
+    tenantStreet: await readField("tenantStreet"),
+    tenantPostalCode: await readField("tenantPostalCode"),
+    tenantCity: await readField("tenantCity"),
     tenantEmail: await readField("tenantEmail"),
-    propertyAddress: await readField("propertyAddress"),
+    propertyStreet: await readField("propertyStreet"),
+    propertyPostalCode: await readField("propertyPostalCode"),
+    propertyCity: await readField("propertyCity"),
     periodStart: await readField("periodStart"),
     periodEnd: await readField("periodEnd"),
     rentAmount: await readField("rentAmount"),

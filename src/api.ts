@@ -1,12 +1,19 @@
 // Types miroirs des commandes Tauri. Les noms de champs supposent que F6 sérialise
 // les structures Rust avec serde `rename_all = "camelCase"`.
 
+/** Adresse postale en France : numéro et rue, code postal à 5 chiffres, ville. */
+export interface Address {
+  street: string;
+  postalCode: string;
+  city: string;
+}
+
 /** Saisie d'une quittance, déjà nettoyée et typée côté client. */
 export interface ReceiptInput {
   tenantName: string;
-  tenantAddress: string;
+  tenantAddress: Address;
   tenantEmail: string;
-  propertyAddress: string;
+  propertyAddress: Address;
   /** Date ISO `YYYY-MM-DD`, convertie par l'écran depuis la saisie `jj/mm/aaaa`. */
   periodStart: string;
   periodEnd: string;
@@ -36,9 +43,9 @@ export interface TemplateInfo {
 export interface TenantProfilePayload {
   templateId: string;
   tenantName: string;
-  tenantAddress: string;
+  tenantAddress: Address;
   tenantEmail: string;
-  propertyAddress: string;
+  propertyAddress: Address;
   /** Montants entiers en centimes, comme dans `ReceiptInput`. */
   rentCents: number;
   chargesCents: number;

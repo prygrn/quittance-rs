@@ -1,6 +1,7 @@
 //! Application desktop : lit la configuration du bailleur et assemble les crates de feature
 //! derrière les commandes Tauri appelées par l'UI (`src/api.ts`).
 
+mod address_payload;
 mod app_config;
 mod blind_copy_payload;
 mod blocking_dispatch;

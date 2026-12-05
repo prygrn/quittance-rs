@@ -23,9 +23,13 @@ import type { TenantProfileGateway } from "./tenant-profile-gateway";
 // Identifiants stables du balisage, partagés avec les futurs tests e2e.
 const FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
   tenantName: "tenant-name",
-  tenantAddress: "tenant-address",
+  tenantStreet: "tenant-street",
+  tenantPostalCode: "tenant-postal-code",
+  tenantCity: "tenant-city",
   tenantEmail: "tenant-email",
-  propertyAddress: "property-address",
+  propertyStreet: "property-street",
+  propertyPostalCode: "property-postal-code",
+  propertyCity: "property-city",
   periodStart: "period-start",
   periodEnd: "period-end",
   rentAmount: "rent-amount",
@@ -52,9 +56,9 @@ const TENANT_PROFILES: readonly TenantProfileEntry[] = [
 const JEANNE_PROFILE: TenantProfilePayload = {
   templateId: "compact",
   tenantName: "Jeanne Martin",
-  tenantAddress: "8 rue Victor Hugo\n75011 Paris",
+  tenantAddress: { street: "8 rue Victor Hugo", postalCode: "75011", city: "Paris" },
   tenantEmail: "jeanne.martin@example.fr",
-  propertyAddress: "12 rue des Lilas\n75011 Paris",
+  propertyAddress: { street: "12 rue des Lilas", postalCode: "75011", city: "Paris" },
   rentCents: 65_000,
   chargesCents: 5_050,
 };
@@ -62,9 +66,9 @@ const JEANNE_PROFILE: TenantProfilePayload = {
 const LEO_PROFILE: TenantProfilePayload = {
   templateId: "standard",
   tenantName: "Léo Durand",
-  tenantAddress: "3 place Bellecour\n69002 Lyon",
+  tenantAddress: { street: "3 place Bellecour", postalCode: "69002", city: "Lyon" },
   tenantEmail: "leo.durand@example.fr",
-  propertyAddress: "5 rue Mercière\n69002 Lyon",
+  propertyAddress: { street: "5 rue Mercière", postalCode: "69002", city: "Lyon" },
   rentCents: 72_000,
   chargesCents: 9_000,
 };
@@ -72,9 +76,13 @@ const LEO_PROFILE: TenantProfilePayload = {
 // Saisie de la maquette (état « Aperçu chargé »), dates au format jj/mm/aaaa.
 const FILLED_VALUES: ReceiptFormValues = {
   tenantName: "Marie Dupont",
-  tenantAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  tenantStreet: "12 rue des Lilas, appt 4B",
+  tenantPostalCode: "69003",
+  tenantCity: "Lyon",
   tenantEmail: "marie.dupont@exemple.fr",
-  propertyAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  propertyStreet: "12 rue des Lilas, appt 4B",
+  propertyPostalCode: "69003",
+  propertyCity: "Lyon",
   periodStart: "01/09/2026",
   periodEnd: "30/09/2026",
   rentAmount: "650",
@@ -84,9 +92,9 @@ const FILLED_VALUES: ReceiptFormValues = {
 
 const FILLED_INPUT: ReceiptInput = {
   tenantName: "Marie Dupont",
-  tenantAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  tenantAddress: { street: "12 rue des Lilas, appt 4B", postalCode: "69003", city: "Lyon" },
   tenantEmail: "marie.dupont@exemple.fr",
-  propertyAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  propertyAddress: { street: "12 rue des Lilas, appt 4B", postalCode: "69003", city: "Lyon" },
   periodStart: "2026-09-01",
   periodEnd: "2026-09-30",
   rentCents: 65_000,
@@ -97,9 +105,13 @@ const FILLED_INPUT: ReceiptInput = {
 // Saisie erronée de la maquette (état « Erreurs (a) ») et les erreurs attendues.
 const INVALID_VALUES: ReceiptFormValues = {
   tenantName: "",
-  tenantAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  tenantStreet: "12 rue des Lilas, appt 4B",
+  tenantPostalCode: "69003",
+  tenantCity: "Lyon",
   tenantEmail: "marie.dupont@exemple",
-  propertyAddress: "",
+  propertyStreet: "",
+  propertyPostalCode: "69003",
+  propertyCity: "Lyon",
   periodStart: "01/09/2026",
   periodEnd: "31/08/2026",
   rentAmount: "1 234,567",
@@ -110,7 +122,7 @@ const INVALID_VALUES: ReceiptFormValues = {
 const INVALID_VALUES_ERRORS: Readonly<Partial<Record<ReceiptFormField, FieldErrorCode>>> = {
   tenantName: "missing",
   tenantEmail: "invalidEmail",
-  propertyAddress: "missing",
+  propertyStreet: "missing",
   periodEnd: "invertedPeriod",
   rentAmount: "tooManyDecimals",
   chargesAmount: "negativeAmount",
@@ -501,6 +513,10 @@ describe("mountReceiptScreen: input errors", () => {
   });
 
   it.each<[ReceiptFormField, string, FieldErrorCode]>([
+    ["tenantStreet", " ", "missing"],
+    ["tenantPostalCode", "6903", "invalidPostalCode"],
+    ["propertyPostalCode", "69 003", "invalidPostalCode"],
+    ["propertyCity", "", "missing"],
     ["rentAmount", "six cent cinquante", "invalidAmount"],
     ["chargesAmount", "90071992547409,92", "amountTooLarge"],
     ["periodStart", "le 1er septembre", "invalidDate"],
@@ -582,6 +598,83 @@ describe("mountReceiptScreen: input errors", () => {
     expect(fieldInput("tenantName").getAttribute("aria-invalid")).toBe("false");
     expect(fieldInput("tenantName").hasAttribute("aria-describedby")).toBe(false);
     expect(plainText("error-summary")).toContain("6");
+  });
+});
+
+// Champs de chaque adresse, dans l'ordre du formulaire.
+const ADDRESS_FIELDS: readonly {
+  readonly title: string;
+  readonly street: ReceiptFormField;
+  readonly postalCode: ReceiptFormField;
+  readonly city: ReceiptFormField;
+}[] = [
+  {
+    title: "Adresse du locataire",
+    street: "tenantStreet",
+    postalCode: "tenantPostalCode",
+    city: "tenantCity",
+  },
+  {
+    title: "Adresse du logement",
+    street: "propertyStreet",
+    postalCode: "propertyPostalCode",
+    city: "propertyCity",
+  },
+];
+
+function labelText(field: ReceiptFormField): string {
+  return document.querySelector(`label[for="${FIELD_IDS[field]}"]`)?.textContent?.trim() ?? "";
+}
+
+describe("mountReceiptScreen: postal addresses", () => {
+  it.each(ADDRESS_FIELDS)(
+    "types $street, $postalCode and $city in single line inputs",
+    async (address) => {
+      // Act
+      await mountScreen();
+
+      // Assert
+      [address.street, address.postalCode, address.city].forEach((field) => {
+        expect(fieldInput(field), field).toBeInstanceOf(HTMLInputElement);
+      });
+    },
+  );
+
+  it.each(ADDRESS_FIELDS)("labels $street, $postalCode and $city", async (address) => {
+    // Act
+    await mountScreen();
+
+    // Assert
+    expect(labelText(address.street)).toBe("Numéro et rue");
+    expect(labelText(address.postalCode)).toBe("Code postal");
+    expect(labelText(address.city)).toBe("Ville");
+  });
+
+  it.each(ADDRESS_FIELDS)(
+    "names the group of $street, $postalCode and $city $title",
+    async (address) => {
+      // Act
+      await mountScreen();
+
+      // Assert
+      const group = fieldInput(address.street).closest("fieldset");
+      expect(group?.querySelector(":scope > legend")?.textContent?.trim()).toBe(address.title);
+      expect(fieldInput(address.postalCode).closest("fieldset")).toBe(group);
+      expect(fieldInput(address.city).closest("fieldset")).toBe(group);
+      expect(group?.contains(fieldInput("tenantName"))).toBe(false);
+      expect(group?.contains(fieldInput("tenantEmail"))).toBe(false);
+    },
+  );
+
+  it.each(ADDRESS_FIELDS)("places $postalCode and $city side by side", async (address) => {
+    // Act
+    await mountScreen();
+
+    // Assert
+    const pair = fieldInput(address.postalCode).closest(".field-pair");
+    expect(pair).not.toBeNull();
+    expect(fieldInput(address.city).closest(".field-pair")).toBe(pair);
+    expect(pair?.contains(fieldInput(address.street))).toBe(false);
   });
 });
 
@@ -987,9 +1080,9 @@ describe("mountReceiptScreen: send failure", () => {
 const MARIE_PROFILE: TenantProfilePayload = {
   templateId: "compact",
   tenantName: "Marie Dupont",
-  tenantAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  tenantAddress: { street: "12 rue des Lilas, appt 4B", postalCode: "69003", city: "Lyon" },
   tenantEmail: "marie.dupont@exemple.fr",
-  propertyAddress: "12 rue des Lilas, appt 4B\n69003 Lyon",
+  propertyAddress: { street: "12 rue des Lilas, appt 4B", postalCode: "69003", city: "Lyon" },
   rentCents: 65_000,
   chargesCents: 8_000,
 };
@@ -998,9 +1091,13 @@ const MARIE_ENTRY: TenantProfileEntry = { id: "marie-dupont", label: "Marie Dupo
 
 const TENANT_PROFILE_FIELDS: readonly ReceiptFormField[] = [
   "tenantName",
-  "tenantAddress",
+  "tenantStreet",
+  "tenantPostalCode",
+  "tenantCity",
   "tenantEmail",
-  "propertyAddress",
+  "propertyStreet",
+  "propertyPostalCode",
+  "propertyCity",
   "rentAmount",
   "chargesAmount",
 ];
@@ -1171,9 +1268,13 @@ describe("mountReceiptScreen: tenant profile loading", () => {
     // Assert
     expect(formValues()).toEqual({
       tenantName: "Jeanne Martin",
-      tenantAddress: "8 rue Victor Hugo\n75011 Paris",
+      tenantStreet: "8 rue Victor Hugo",
+      tenantPostalCode: "75011",
+      tenantCity: "Paris",
       tenantEmail: "jeanne.martin@example.fr",
-      propertyAddress: "12 rue des Lilas\n75011 Paris",
+      propertyStreet: "12 rue des Lilas",
+      propertyPostalCode: "75011",
+      propertyCity: "Paris",
       periodStart: "",
       periodEnd: "",
       rentAmount: "650,00",
@@ -1218,9 +1319,9 @@ describe("mountReceiptScreen: tenant profile loading", () => {
         templateId: "compact",
         input: {
           tenantName: "Jeanne Martin",
-          tenantAddress: "8 rue Victor Hugo\n75011 Paris",
+          tenantAddress: { street: "8 rue Victor Hugo", postalCode: "75011", city: "Paris" },
           tenantEmail: "jeanne.martin@example.fr",
-          propertyAddress: "12 rue des Lilas\n75011 Paris",
+          propertyAddress: { street: "12 rue des Lilas", postalCode: "75011", city: "Paris" },
           periodStart: "2026-09-01",
           periodEnd: "2026-09-30",
           rentCents: 65_000,
