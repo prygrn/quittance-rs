@@ -6,9 +6,13 @@ import { validateTenantProfileForm } from "./tenant-profile-form";
 /** Valeurs brutes du formulaire, telles que lues dans les champs HTML. */
 export interface ReceiptFormValues {
   tenantName: string;
-  tenantAddress: string;
+  tenantStreet: string;
+  tenantPostalCode: string;
+  tenantCity: string;
   tenantEmail: string;
-  propertyAddress: string;
+  propertyStreet: string;
+  propertyPostalCode: string;
+  propertyCity: string;
   periodStart: string;
   periodEnd: string;
   /** Montants saisis en euros, à la française (« 1 234,56 »). */
@@ -20,7 +24,12 @@ export interface ReceiptFormValues {
 export type ReceiptFormField = keyof ReceiptFormValues;
 
 export type FieldErrorCode =
-  "missing" | "invalidEmail" | "invalidDate" | "invertedPeriod" | AmountErrorCode;
+  | "missing"
+  | "invalidEmail"
+  | "invalidPostalCode"
+  | "invalidDate"
+  | "invertedPeriod"
+  | AmountErrorCode;
 
 export type ReceiptFormErrors = Partial<Record<ReceiptFormField, FieldErrorCode>>;
 

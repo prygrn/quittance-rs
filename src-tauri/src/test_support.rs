@@ -7,13 +7,14 @@ use std::process;
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use quittance_core::Date;
+use quittance_core::{AddressInput, Date};
 use quittance_mailer::{MailError, Mailer, ReceiptEmail, SmtpConfig};
 use quittance_pdf::{PdfError, PdfRenderer};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tauri::ipc::{InvokeResponseBody, IpcResponse};
 
+use crate::address_payload::AddressPayload;
 use crate::app_config::ConfigError;
 use crate::config_source::ConfigSource;
 use crate::delivery_factory::DeliveryFactory;
@@ -51,7 +52,8 @@ pub(crate) fn complete_variables() -> HashMap<String, String> {
     let signature_path = signature_fixture_path().to_string_lossy().into_owned();
     [
         ("LANDLORD_NAME", "Paul Durand"),
-        ("LANDLORD_ADDRESS", "3 avenue Foch, 69006 Lyon"),
+        ("LANDLORD_ADDRESS", "3 avenue Foch"),
+        ("LANDLORD_POSTAL_CODE", "69006"),
         ("LANDLORD_EMAIL", "paul.durand@example.fr"),
         ("LANDLORD_CITY", "Lyon"),
         ("SIGNATURE_PATH", signature_path.as_str()),
@@ -66,12 +68,37 @@ pub(crate) fn complete_variables() -> HashMap<String, String> {
     .collect()
 }
 
+/// Adresse du bailleur de [`complete_variables`].
+pub(crate) fn landlord_address_input() -> AddressInput {
+    AddressInput {
+        street: "3 avenue Foch".to_owned(),
+        postal_code: "69006".to_owned(),
+        city: "Lyon".to_owned(),
+    }
+}
+
+pub(crate) fn sample_tenant_address_payload() -> AddressPayload {
+    AddressPayload {
+        street: "8 rue Victor Hugo".to_owned(),
+        postal_code: "75011".to_owned(),
+        city: "Paris".to_owned(),
+    }
+}
+
+pub(crate) fn sample_property_address_payload() -> AddressPayload {
+    AddressPayload {
+        street: "12 rue des Lilas".to_owned(),
+        postal_code: "75012".to_owned(),
+        city: "Paris".to_owned(),
+    }
+}
+
 pub(crate) fn sample_payload() -> ReceiptInputPayload {
     ReceiptInputPayload {
         tenant_name: "Jeanne Martin".to_owned(),
-        tenant_address: "8 rue Victor Hugo, 75011 Paris".to_owned(),
+        tenant_address: sample_tenant_address_payload(),
         tenant_email: "jeanne.martin@example.fr".to_owned(),
-        property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+        property_address: sample_property_address_payload(),
         period_start: "2026-10-01".to_owned(),
         period_end: "2026-10-31".to_owned(),
         rent_cents: 65_000,
@@ -223,9 +250,9 @@ pub(crate) fn sample_tenant_profile_payload() -> TenantProfilePayload {
     TenantProfilePayload {
         template_id: STANDARD_TEMPLATE_ID.to_owned(),
         tenant_name: "Jeanne Martin".to_owned(),
-        tenant_address: "8 rue Victor Hugo, 75011 Paris".to_owned(),
+        tenant_address: sample_tenant_address_payload(),
         tenant_email: "jeanne.martin@example.fr".to_owned(),
-        property_address: "12 rue des Lilas, 75011 Paris".to_owned(),
+        property_address: sample_property_address_payload(),
         rent_cents: 65_000,
         charges_cents: 5_050,
     }

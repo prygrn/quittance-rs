@@ -10,9 +10,13 @@ import { sampleReceiptFormValues, sampleReceiptInput } from "./test-fixtures";
 
 const ALL_FIELDS: ReceiptFormField[] = [
   "tenantName",
-  "tenantAddress",
+  "tenantStreet",
+  "tenantPostalCode",
+  "tenantCity",
   "tenantEmail",
-  "propertyAddress",
+  "propertyStreet",
+  "propertyPostalCode",
+  "propertyCity",
   "periodStart",
   "periodEnd",
   "rentAmount",
@@ -42,9 +46,13 @@ describe("validateReceiptForm", () => {
     // Arrange
     const values = formValuesWith({
       tenantName: "  Jeanne Martin ",
-      tenantAddress: "\t12 rue des Lilas, 75011 Paris\n",
+      tenantStreet: "\t8 rue Victor Hugo\n",
+      tenantPostalCode: " 75011 ",
+      tenantCity: " Paris",
       tenantEmail: " jeanne.martin@example.fr  ",
-      propertyAddress: " 12 rue des Lilas, 75011 Paris ",
+      propertyStreet: " 12 rue des Lilas ",
+      propertyPostalCode: "75012\n",
+      propertyCity: "Paris\t",
       periodStart: " 2026-10-01 ",
       periodEnd: "2026-10-31\n",
       rentAmount: " 650 ",
@@ -83,6 +91,20 @@ describe("validateReceiptForm", () => {
       expect(result).toEqual({ isValid: false, errors: { tenantEmail: "invalidEmail" } });
     },
   );
+
+  it.each<[ReceiptFormField, string]>([
+    ["tenantPostalCode", "7501"],
+    ["propertyPostalCode", "2A004"],
+  ])("reports %s %j as an invalid postal code", (field, postalCode) => {
+    // Arrange
+    const values = formValuesWith({ [field]: postalCode });
+
+    // Act
+    const result = validateReceiptForm(values);
+
+    // Assert
+    expect(result).toEqual({ isValid: false, errors: { [field]: "invalidPostalCode" } });
+  });
 
   it.each(DATE_FIELDS)("reports %s as an invalid date when it does not exist", (field) => {
     // Arrange

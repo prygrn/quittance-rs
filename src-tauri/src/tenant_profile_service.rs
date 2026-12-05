@@ -83,8 +83,9 @@ mod tests {
     use quittance_tenant_profile::test_support::FakeTenantProfileStorage;
 
     use super::*;
+    use crate::address_payload::AddressPayload;
     use crate::command_error::CommandErrorCode;
-    use crate::test_support::sample_tenant_profile_payload;
+    use crate::test_support::{sample_property_address_payload, sample_tenant_profile_payload};
 
     fn service(storage: &FakeTenantProfileStorage) -> TenantProfileService<'_> {
         TenantProfileService { storage }
@@ -131,7 +132,10 @@ mod tests {
                 ..sample_tenant_profile_payload()
             },
             TenantProfilePayload {
-                property_address: " ".to_owned(),
+                property_address: AddressPayload {
+                    postal_code: "7501".to_owned(),
+                    ..sample_property_address_payload()
+                },
                 ..sample_tenant_profile_payload()
             },
             TenantProfilePayload {

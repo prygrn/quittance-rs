@@ -1,4 +1,4 @@
-import type { TenantProfileEntry, TenantProfilePayload } from "./api";
+import type { Address, TenantProfileEntry, TenantProfilePayload } from "./api";
 import { invalidCommandResponseError } from "./invalid-command-response-error";
 import type { InvokeCommand } from "./invoke-command";
 import { readOwnField } from "./read-own-field";
@@ -76,9 +76,9 @@ function toTenantProfileEntry(value: unknown): TenantProfileEntry | null {
 function toTenantProfilePayload(value: unknown): TenantProfilePayload | null {
   const templateId = readOwnString({ value, field: "templateId" });
   const tenantName = readOwnString({ value, field: "tenantName" });
-  const tenantAddress = readOwnString({ value, field: "tenantAddress" });
+  const tenantAddress = readOwnAddress({ value, field: "tenantAddress" });
   const tenantEmail = readOwnString({ value, field: "tenantEmail" });
-  const propertyAddress = readOwnString({ value, field: "propertyAddress" });
+  const propertyAddress = readOwnAddress({ value, field: "propertyAddress" });
   const rentCents = readOwnCents({ value, field: "rentCents" });
   const chargesCents = readOwnCents({ value, field: "chargesCents" });
   if (
@@ -101,6 +101,19 @@ function toTenantProfilePayload(value: unknown): TenantProfilePayload | null {
     rentCents,
     chargesCents,
   };
+}
+
+function readOwnAddress(candidate: {
+  readonly value: unknown;
+  readonly field: string;
+}): Address | null {
+  const value = readOwnField(candidate);
+  const street = readOwnString({ value, field: "street" });
+  const postalCode = readOwnString({ value, field: "postalCode" });
+  const city = readOwnString({ value, field: "city" });
+  return street === null || postalCode === null || city === null
+    ? null
+    : { street, postalCode, city };
 }
 
 function readOwnString(candidate: {
