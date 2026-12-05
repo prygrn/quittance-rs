@@ -167,6 +167,29 @@ button {
   max-width: 202px;
 }
 
+/* Le bouton de mode de période se place à droite des listes ou des champs de la période. */
+.period-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+/* Occupe la hauteur d'un libellé pour aligner le bouton sur les listes et les champs. */
+.period-mode-spacer {
+  font-size: 13px;
+}
+
+.period-mode-spacer::before {
+  content: "\00a0";
+}
+
+.period-mode-button {
+  height: auto;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
 label {
   font-size: 13px;
   font-weight: 600;

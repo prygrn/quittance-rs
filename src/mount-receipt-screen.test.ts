@@ -31,6 +31,12 @@ const FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
   paymentDate: "payment-date",
 };
 
+// Jour courant des tests, en heure locale : le 4 décembre 2026.
+const TODAY = new Date(2026, 11, 4, 10, 0);
+
+// Champs de la période tapée, affichés seulement en sélection manuelle.
+const MANUAL_PERIOD_FIELDS: readonly ReceiptFormField[] = ["periodStart", "periodEnd"];
+
 const TEMPLATES: readonly TemplateInfo[] = [
   { id: "standard", label: "Standard" },
   { id: "compact", label: "Compact" },
@@ -201,6 +207,7 @@ function mountFake(fake: FakeGateway): Promise<void> {
     root: document,
     gateway: fake.gateway,
     tenantProfileGateway: fake.tenantProfiles.gateway,
+    now: () => TODAY,
   });
 }
 
@@ -229,6 +236,10 @@ function fieldInput(field: ReceiptFormField): HTMLInputElement | HTMLTextAreaEle
 }
 
 function typeInto(field: ReceiptFormField, value: string): void {
+  // Un utilisateur passe en sélection manuelle avant de taper une borne de la période.
+  if (MANUAL_PERIOD_FIELDS.includes(field) && fieldInput(field).closest("[hidden]") !== null) {
+    byId<HTMLButtonElement>("period-mode-button").click();
+  }
   const input = fieldInput(field);
   input.value = value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1759,5 +1770,268 @@ describe("mountReceiptScreen: tenant profile replacement", () => {
       COMMAND_ERROR_MESSAGES.tenantProfile.title,
     );
     expect(consoleError).toHaveBeenCalledWith(expect.stringMatching(LOGGED_ERROR_CODE), rejection);
+  });
+});
+
+function chooseOption(options: { readonly id: string; readonly value: string }): void {
+  const select = byId<HTMLSelectElement>(options.id);
+  select.value = options.value;
+  select.dispatchEvent(new Event("input", { bubbles: true }));
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function chooseMonth(choice: { readonly month: string; readonly year: string }): void {
+  chooseOption({ id: "period-month", value: choice.month });
+  chooseOption({ id: "period-year", value: choice.year });
+}
+
+function optionsOf(id: string): { readonly value: string; readonly label: string }[] {
+  return Array.from(byId<HTMLSelectElement>(id).options).map((option) => ({
+    value: option.value,
+    label: (option.textContent ?? "").trim(),
+  }));
+}
+
+function isDisplayed(id: string): boolean {
+  return byId(id).closest("[hidden]") === null;
+}
+
+// Saisie complète hors période, laissée au sélecteur de mois.
+function fillAllButPeriod(): void {
+  (Object.keys(FILLED_VALUES) as ReceiptFormField[])
+    .filter((field) => !MANUAL_PERIOD_FIELDS.includes(field))
+    .forEach((field) => typeInto(field, FILLED_VALUES[field]));
+}
+
+async function previewChosenMonth(fake: FakeGateway): Promise<void> {
+  fillAllButPeriod();
+  await clickButton("preview-button");
+  fake.previewCalls.at(-1)?.resolve(PREVIEW_HTML);
+  await settle();
+}
+
+describe("mountReceiptScreen: month period", () => {
+  it("offers the current month by default instead of the typed period", async () => {
+    await mountScreen();
+
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("12");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2026");
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-year")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(isDisplayed("period-end")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+  });
+
+  it("names the twelve months in French", async () => {
+    await mountScreen();
+
+    expect(optionsOf("period-month")).toEqual(
+      [
+        "janvier",
+        "février",
+        "mars",
+        "avril",
+        "mai",
+        "juin",
+        "juillet",
+        "août",
+        "septembre",
+        "octobre",
+        "novembre",
+        "décembre",
+      ].map((label, index) => ({ value: String(index + 1), label })),
+    );
+  });
+
+  it("offers the previous, the current and the next year", async () => {
+    await mountScreen();
+
+    expect(optionsOf("period-year")).toEqual([
+      { value: "2025", label: "2025" },
+      { value: "2026", label: "2026" },
+      { value: "2027", label: "2027" },
+    ]);
+  });
+
+  it("previews the whole current month when the user keeps the default", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+    ]);
+  });
+
+  it("previews the chosen month from its first to its last day", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+    chooseMonth({ month: "2", year: "2027" });
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2027-02-01", periodEnd: "2027-02-28" },
+    ]);
+  });
+
+  it("switches to the typed period prefilled with the bounds of the chosen month", async () => {
+    await mountScreen();
+    chooseMonth({ month: "2", year: "2027" });
+
+    await clickButton("period-mode-button");
+
+    expect(isDisplayed("period-start")).toBe(true);
+    expect(isDisplayed("period-end")).toBe(true);
+    expect(fieldInput("periodStart").value).toBe("01/02/2027");
+    expect(fieldInput("periodEnd").value).toBe("28/02/2027");
+    expect(isDisplayed("period-month")).toBe(false);
+    expect(isDisplayed("period-year")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Mois entier");
+  });
+
+  it("keeps validating the typed bounds in manual selection", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+    await clickButton("period-mode-button");
+    typeInto("periodEnd", "30/11/2026");
+
+    await clickButton("preview-button");
+
+    expect(fieldErrorText("periodEnd")).toContain(FIELD_ERROR_MESSAGES.invertedPeriod);
+    expect(fake.previewCalls).toEqual([]);
+  });
+
+  it("clears the errors of the typed bounds when returning to the whole month", async () => {
+    await mountScreen();
+    fillAllButPeriod();
+    await clickButton("period-mode-button");
+    typeInto("periodEnd", "30/11/2026");
+    await clickButton("preview-button");
+
+    await clickButton("period-mode-button");
+
+    expect(isShown("period-end-error")).toBe(false);
+    expect(fieldInput("periodEnd").getAttribute("aria-invalid")).toBe("false");
+    expect(isShown("error-summary")).toBe(false);
+  });
+
+  it("returns to the chosen month with the whole month button", async () => {
+    const fake = await mountScreen();
+    fillAllButPeriod();
+    chooseMonth({ month: "3", year: "2026" });
+    await clickButton("period-mode-button");
+    typeInto("periodStart", "10/03/2026");
+    typeInto("periodEnd", "20/03/2026");
+
+    await clickButton("period-mode-button");
+    await clickButton("preview-button");
+
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-03-01", periodEnd: "2026-03-31" },
+    ]);
+  });
+
+  it.each([
+    {
+      action: "choosing another month",
+      act: () => chooseOption({ id: "period-month", value: "11" }),
+    },
+    {
+      action: "choosing another year",
+      act: () => chooseOption({ id: "period-year", value: "2027" }),
+    },
+    {
+      action: "switching to manual selection",
+      act: () => byId<HTMLButtonElement>("period-mode-button").click(),
+    },
+  ])("invalidates the displayed preview when $action", async ({ act }) => {
+    const fake = await mountScreen();
+    await previewChosenMonth(fake);
+
+    act();
+    await settle();
+
+    expect(statusText()).toBe("À régénérer");
+    expect(byId<HTMLButtonElement>("send-button").disabled).toBe(true);
+  });
+
+  it("invalidates the displayed preview when returning to the whole month", async () => {
+    const fake = await mountScreen();
+    await previewFilledReceipt(fake);
+
+    await clickButton("period-mode-button");
+
+    expect(statusText()).toBe("À régénérer");
+    expect(byId<HTMLButtonElement>("send-button").disabled).toBe(true);
+  });
+
+  it("keeps the chosen month when a tenant profile is loaded", async () => {
+    const fake = await mountScreen();
+    chooseMonth({ month: "4", year: "2027" });
+
+    await loadTenantProfile(fake, { id: "jeanne-martin", profile: JEANNE_PROFILE });
+
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("4");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2027");
+  });
+
+  it("returns to the current month when loading a tenant profile fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    chooseMonth({ month: "3", year: "2027" });
+    await clickButton("period-mode-button");
+
+    await failLoadingTenantProfile(fake, { code: "tenantProfile" });
+
+    expect(isDisplayed("period-month")).toBe(true);
+    expect(isDisplayed("period-start")).toBe(false);
+    expect(plainText("period-mode-button")).toBe("Sélection manuelle");
+    expect(byId<HTMLSelectElement>("period-month").value).toBe("12");
+    expect(byId<HTMLSelectElement>("period-year").value).toBe("2026");
+    expect(fieldInput("periodStart").value).toBe("");
+    expect(fieldInput("periodEnd").value).toBe("");
+  });
+
+  it("previews the current month after a failed tenant profile loading", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const fake = await mountScreen();
+    chooseMonth({ month: "3", year: "2027" });
+    await failLoadingTenantProfile(fake, { code: "tenantProfile" });
+    fillAllButPeriod();
+
+    await clickButton("preview-button");
+
+    expect(fake.previewCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2026-12-01", periodEnd: "2026-12-31" },
+    ]);
+  });
+
+  it("locks the period choice while sending", async () => {
+    const fake = await mountScreen();
+    await previewChosenMonth(fake);
+
+    await clickButton("send-button");
+
+    expect(isLocked(byId("period-month"))).toBe(true);
+    expect(isLocked(byId("period-year"))).toBe(true);
+    expect(isLocked(byId("period-mode-button"))).toBe(true);
+  });
+
+  it("sends the previewed month", async () => {
+    const fake = await mountScreen();
+    chooseMonth({ month: "1", year: "2025" });
+    await previewChosenMonth(fake);
+
+    await clickButton("send-button");
+
+    expect(fake.sendCalls.map((call) => call.request.input)).toEqual([
+      { ...FILLED_INPUT, periodStart: "2025-01-01", periodEnd: "2025-01-31" },
+    ]);
   });
 });

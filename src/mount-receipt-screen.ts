@@ -5,6 +5,10 @@ import { createOption } from "./create-option";
 import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { formatAmountInput } from "./format-amount-input";
 import { frenchDateToIsoDate } from "./french-date-to-iso-date";
+import { isoDateToFrenchDate } from "./iso-date-to-french-date";
+import { localCalendarMonth } from "./local-calendar-month";
+import { monthPeriod } from "./month-period";
+import type { PeriodMode } from "./period-mode";
 import {
   type ReceiptFormErrors,
   type ReceiptFormResult,
@@ -15,6 +19,7 @@ import type { ReceiptGateway } from "./receipt-gateway";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { readReceiptFormValues } from "./read-receipt-form-values";
 import { renderReceiptScreen } from "./render-receipt-screen";
+import { showMonthPeriodOptions } from "./show-month-period-options";
 import {
   INITIAL_SCREEN_STATE,
   nextScreenState,
@@ -40,15 +45,24 @@ const LOG_CODES = {
 
 const IDLE_TENANT_PROFILE_STATE: TenantProfileState = { status: "idle" };
 
+const NEXT_PERIOD_MODE = {
+  month: "manual",
+  manual: "month",
+} as const satisfies Record<PeriodMode, PeriodMode>;
+
+type PeriodBounds = Pick<ReceiptFormValues, "periodStart" | "periodEnd">;
+
 /**
  * Branche l'écran de quittance sur le balisage de `index.html` présent dans `root`,
  * puis charge la liste des modèles et celle des fiches locataire. La promesse se résout
- * une fois ces listes affichées.
+ * une fois ces listes affichées. `now` fournit l'instant courant, dont le mois local
+ * préremplit la période au montage et après l'échec du chargement d'une fiche.
  */
 export async function mountReceiptScreen(options: {
   readonly root: ParentNode;
   readonly gateway: ReceiptGateway;
   readonly tenantProfileGateway: TenantProfileGateway;
+  readonly now: () => Date;
 }): Promise<void> {
   const { gateway, tenantProfileGateway } = options;
   const elements = findReceiptScreenElements(options.root);
@@ -60,9 +74,32 @@ export async function mountReceiptScreen(options: {
     templates: [],
     templateLoadError: null,
     tenantProfileState: IDLE_TENANT_PROFILE_STATE,
+    periodMode: "month",
   };
+  const showCurrentMonth = (): void => {
+    showMonthPeriodOptions({
+      monthSelect: elements.periodMonthSelect,
+      yearSelect: elements.periodYearSelect,
+      currentMonth: localCalendarMonth(options.now()),
+    });
+  };
+  showCurrentMonth();
 
-  const readValues = (): ReceiptFormValues => readReceiptFormValues(elements.fieldInputs);
+  // Bornes du mois choisi, au format jj/mm/aaaa des champs de la période.
+  const chosenMonthBounds = (): PeriodBounds => {
+    const period = monthPeriod({
+      year: Number(elements.periodYearSelect.value),
+      month: Number(elements.periodMonthSelect.value),
+    });
+    return {
+      periodStart: isoDateToFrenchDate(period.periodStart),
+      periodEnd: isoDateToFrenchDate(period.periodEnd),
+    };
+  };
+  const readValues = (): ReceiptFormValues => {
+    const values = readReceiptFormValues(elements.fieldInputs);
+    return model.periodMode === "month" ? { ...values, ...chosenMonthBounds() } : values;
+  };
   const update = (changes: Partial<ReceiptScreenModel>): void => {
     model = { ...model, ...changes };
     renderReceiptScreen({ elements, model, formValues: readValues() });
@@ -100,6 +137,16 @@ export async function mountReceiptScreen(options: {
     if (event.target !== elements.tenantProfileSelect) {
       applyFormEdit();
     }
+  };
+
+  const switchPeriodMode = (): void => {
+    if (model.periodMode === "month") {
+      const bounds = chosenMonthBounds();
+      elements.fieldInputs.periodStart.value = bounds.periodStart;
+      elements.fieldInputs.periodEnd.value = bounds.periodEnd;
+    }
+    model = { ...model, periodMode: NEXT_PERIOD_MODE[model.periodMode] };
+    applyFormEdit();
   };
 
   const requestPreview = (): void => {
@@ -174,12 +221,14 @@ export async function mountReceiptScreen(options: {
     });
     elements.templateSelect.value = model.templates[0]?.id ?? "";
     elements.tenantProfileSelect.value = "";
+    showCurrentMonth();
     update({
       screenState: nextScreenState(model.screenState, { type: "formEdited" }),
       fieldErrors: null,
       validatedAction: "preview",
       isPreviewStale: false,
       tenantProfileState: { status: "failed", code },
+      periodMode: "month",
     });
   };
 
@@ -355,6 +404,7 @@ export async function mountReceiptScreen(options: {
     event.preventDefault();
     requestPreview();
   });
+  elements.periodModeButton.addEventListener("click", switchPeriodMode);
   elements.sendButton.addEventListener("click", requestSend);
   elements.retryButton.addEventListener("click", requestSend);
   elements.tenantProfileSelect.addEventListener("change", loadTenantProfile);

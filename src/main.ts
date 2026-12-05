@@ -7,16 +7,15 @@ import { createTauriReceiptGateway } from "./tauri-receipt-gateway";
 import { createTauriTenantProfileGateway } from "./tauri-tenant-profile-gateway";
 import type { TenantProfileGateway } from "./tenant-profile-gateway";
 
-const gateway: ReceiptGateway = createTauriReceiptGateway({
-  invokeCommand: invoke,
-  now: (): Date => new Date(),
-});
+const now = (): Date => new Date();
+
+const gateway: ReceiptGateway = createTauriReceiptGateway({ invokeCommand: invoke, now });
 
 const tenantProfileGateway: TenantProfileGateway = createTauriTenantProfileGateway({
   invokeCommand: invoke,
 });
 
-mountReceiptScreen({ root: document, gateway, tenantProfileGateway }).catch(
+mountReceiptScreen({ root: document, gateway, tenantProfileGateway, now }).catch(
   (error: unknown): void => {
     console.error("[UI_MOUNT_FAILED] receipt screen could not be mounted", error);
   },
