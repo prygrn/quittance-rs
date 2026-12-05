@@ -160,10 +160,12 @@ button {
   gap: 14px;
 }
 
+/* Un cran au-dessus des libellés de champ, détachée du champ précédent. */
 .address-group legend {
+  margin-top: 6px;
   margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--text-strong);
   text-transform: none;
   letter-spacing: normal;
