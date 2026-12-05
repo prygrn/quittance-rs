@@ -141,7 +141,7 @@ La CSP de `src-tauri/tauri.conf.json` n'autorise que les scripts et styles de l'
 
 ### Tests e2e
 
-`make test-e2e` construit l'app en release (`tauri build --no-bundle`, front embarqué), puis pilote son interface sous `xvfb-run` avec WebdriverIO et tauri-driver (`tests-e2e/`). Avant d'ouvrir chaque session, `beforeSession` lance tauri-driver et attend qu'il soit prêt à accepter les connexions. L'app y reçoit sa configuration par l'environnement : bailleur de test, signature `src-tauri/fixtures/signature.png`, envoi en clair vers Mailpit. Il faut donc :
+`make test-e2e` construit l'app en release (`tauri build --no-bundle`, front embarqué), puis pilote son interface sous `xvfb-run`, sans ouvrir de fenêtre sur le bureau même sous Wayland, avec WebdriverIO et tauri-driver (`tests-e2e/`). Avant d'ouvrir chaque session, `beforeSession` lance tauri-driver et attend qu'il soit prêt à accepter les connexions. L'app y reçoit sa configuration par l'environnement : bailleur de test, signature `src-tauri/fixtures/signature.png`, envoi en clair vers Mailpit. Il faut donc :
 
 - les outils de `make e2e-deps` ;
 - `CHROME_PATH`, chemin de Chromium ou Chrome ;
