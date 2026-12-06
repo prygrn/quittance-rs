@@ -67,7 +67,7 @@ jobs:
       - run: make msrv-check
 
   release-integration:
-    needs: unit
+    needs: quality
     runs-on: ubuntu-24.04
     services:
       mailpit:

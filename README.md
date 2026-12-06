@@ -173,8 +173,11 @@ Pour chaque feature : API publique en stubs et suite complète de tests unitaire
 
 GitHub Actions, en deux étages :
 
-1. `quality`, puis `unit` et `msrv` : format, lint, build debug, tests unitaires ; `msrv` compile le workspace avec le `rust-version` du `Cargo.toml` (`make msrv-check`) ;
-2. `release-integration` : build release, tests d'intégration, tests e2e.
+1. `quality` : format, lint ;
+2. une fois `quality` vert, en parallèle :
+   - `unit` : build debug, tests unitaires ;
+   - `msrv` : compile le workspace avec le `rust-version` du `Cargo.toml` (`make msrv-check`) ;
+   - `release-integration` : build release, tests d'intégration, tests e2e.
 
 Les paquets `.deb` téléchargés par `make system-deps` et `make e2e-deps` sont mis en cache entre deux exécutions de la CI ; apt les réinstalle à chaque fois, sans les retélécharger.
 
