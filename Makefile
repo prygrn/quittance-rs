@@ -67,8 +67,12 @@ build-e2e-app:
 # Sous une session Wayland, GTK choisit WAYLAND_DISPLAY avant le DISPLAY de Xvfb et ouvrirait
 # les fenêtres de l'app sur le bureau. GDK_BACKEND=x11 suffit pour GTK ; retirer WAYLAND_DISPLAY
 # protège aussi les autres processus lancés (WebKitWebDriver, outils non GTK) : garder les deux.
+# Au démarrage, l'app interroge xdg-desktop-portal sur le bus de session. Sur un bus utilisateur
+# géré par systemd (runner de CI), le portail démarre sans le DISPLAY de Xvfb, son backend GTK
+# échoue et chaque lancement de l'app attend 30 s. dbus-run-session, lancé sous xvfb-run, donne
+# aux scénarios un bus privé dont les services héritent de ce DISPLAY.
 test-e2e: build-e2e-app
-	env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run --auto-servernum npx wdio run tests-e2e/wdio.conf.ts
+	env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run --auto-servernum dbus-run-session -- npx wdio run tests-e2e/wdio.conf.ts
 
 # Affiche le rust-version déclaré dans Cargo.toml ; échoue s'il est introuvable.
 msrv-version:
