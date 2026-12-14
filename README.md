@@ -60,6 +60,35 @@ Une feature = un crate (ou un module TS) isolé, testable seul. Les crates de fe
 
 La documentation du comportement, ce sont les tests : chaque crate et chaque module portent leurs tests unitaires.
 
+### Organisation du frontend
+
+`src/` est rangé par zone de l'écran, pour qu'une évolution d'interface touche un seul dossier de zone, plus `index.html`, seul fichier de balisage.
+
+| Chemin                        | Contenu                                                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                    | Point d'entrée `main.ts`, assemblage de l'écran, état central (`ReceiptScreenModel`, `screen-state.ts`), `receipt-screen.css` |
+| `src/features/<zone>/`        | Une zone de l'écran (aucune pour l'instant : les zones sont extraites de `app/` une à une)                                    |
+| `src/shared/domain/`          | Fonctions pures et types du domaine, sans DOM ni Tauri                                                                        |
+| `src/shared/gateway/`         | Passerelles vers les commandes du backend Tauri                                                                               |
+| `src/shared/dom/`             | Petits utilitaires DOM                                                                                                        |
+| `src/shared/test-fixtures.ts` | Données partagées par les tests                                                                                               |
+
+Sens des dépendances, vérifié par ESLint (`no-restricted-imports`, dans `eslint.config.js`) :
+
+- `app/` importe `features/` et `shared/` ;
+- une zone importe seulement `shared/`, jamais `app/` ni une autre zone ;
+- `shared/` n'importe ni `app/` ni `features/`.
+
+Patron d'une zone : le dossier `src/features/<zone>/` contient `<zone>.ts`, qui exporte une seule fonction `mount<Zone>(options)` et les types de ses paramètres et de son résultat. `mount<Zone>` trouve ses éléments dans `options.root` par leur id, pose ses écouteurs et renvoie un objet avec `render(…)`, et au besoin des lectures. La zone ne garde pas d'état métier : elle affiche ce que `render` lui passe et signale les actions de l'utilisateur par des callbacks d'`options`. L'état, ses transitions et les appels aux passerelles restent dans `app/`. Les types propres à une zone vivent dans la zone.
+
+Rangement d'un fichier, avec son test :
+
+- importé par une seule zone : dans cette zone ;
+- importé par plusieurs zones, ou par `app/` et une zone : dans `shared/` ;
+- utilisé seulement par `app/` : dans `app/`.
+
+Un fichier qui importe un module de `app/` reste dans `app/`. C'est le cas des passerelles de quittance (`receipt-gateway.ts`, `tauri-receipt-gateway.ts`) et de `send-request.ts`, qui dépendent du type `PreviewRequest` de `screen-state.ts`.
+
 ## Configuration
 
 Copier `.env.example` en `.env` et le compléter : identité du bailleur, chemin de l'image de signature, chemin de Chromium, serveur SMTP. Le bailleur ne reçoit une quittance en copie cachée, à son adresse `LANDLORD_EMAIL`, que s'il coche la case prévue à l'envoi ; sinon, le dossier des messages envoyés de sa boîte mail en garde la trace.
