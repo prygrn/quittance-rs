@@ -1,4 +1,4 @@
-import type { ReceiptFormField } from "./receipt-form";
+import type { ReceiptFormField } from "../shared/domain/receipt-form";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 
 // Identifiants stables du balisage, repris par les tests et les futurs tests e2e.

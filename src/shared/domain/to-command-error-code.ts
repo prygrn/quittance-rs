@@ -1,4 +1,4 @@
-import type { CommandErrorCode } from "./api";
+import type { CommandErrorCode } from "../gateway/api";
 
 // Enregistrement plutôt que tableau : le compilateur exige chaque code de `CommandErrorCode`.
 const KNOWN_COMMAND_ERROR_CODES = {

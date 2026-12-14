@@ -1,4 +1,4 @@
-import type { ReceiptFormField } from "./receipt-form";
+import type { ReceiptFormField } from "../shared/domain/receipt-form";
 
 /** Éléments de `index.html` que l'écran lit ou met à jour. */
 export interface ReceiptScreenElements {

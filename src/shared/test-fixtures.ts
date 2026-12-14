@@ -1,5 +1,5 @@
-import type { ReceiptInput } from "./api";
-import type { ReceiptFormValues } from "./receipt-form";
+import type { ReceiptInput } from "./gateway/api";
+import type { ReceiptFormValues } from "./domain/receipt-form";
 
 // Données partagées par les tests : une saisie valide, brute puis typée.
 

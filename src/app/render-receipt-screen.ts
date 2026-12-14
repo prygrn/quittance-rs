@@ -1,18 +1,18 @@
-import { parseAmountCents } from "./amount";
-import type { CommandErrorCode } from "./api";
+import { parseAmountCents } from "../shared/domain/amount";
+import type { CommandErrorCode } from "../shared/gateway/api";
 import { canRequestPreview } from "./can-request-preview";
-import { COMMAND_ERROR_MESSAGES } from "./command-error-messages";
-import { isWellFormedEmail } from "./email";
+import { COMMAND_ERROR_MESSAGES } from "../shared/domain/command-error-messages";
+import { isWellFormedEmail } from "../shared/domain/email";
 import { isPreviewPending } from "./is-preview-pending";
-import { FIELD_ERROR_MESSAGES } from "./field-error-messages";
-import { formatEuroCents } from "./format-euro-cents";
-import type { ReceiptFormField, ReceiptFormValues } from "./receipt-form";
+import { FIELD_ERROR_MESSAGES } from "../shared/domain/field-error-messages";
+import { formatEuroCents } from "../shared/domain/format-euro-cents";
+import type { ReceiptFormField, ReceiptFormValues } from "../shared/domain/receipt-form";
 import { renderPeriodControls } from "./render-period-controls";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { renderTenantProfileControls } from "./render-tenant-profile-controls";
 import type { ScreenState } from "./screen-state";
-import { setText } from "./set-text";
+import { setText } from "../shared/dom/set-text";
 
 type StatusTone = "neutral" | "busy" | "success" | "error";
 

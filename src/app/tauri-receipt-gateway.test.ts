@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BlindCopy, TemplateInfo } from "./api";
-import type { InvokeCommand } from "./invoke-command";
+import type { BlindCopy, TemplateInfo } from "../shared/gateway/api";
+import type { InvokeCommand } from "../shared/gateway/invoke-command";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";
 import { createTauriReceiptGateway } from "./tauri-receipt-gateway";
-import { sampleReceiptInput } from "./test-fixtures";
-import { toCommandErrorCode } from "./to-command-error-code";
+import { sampleReceiptInput } from "../shared/test-fixtures";
+import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 
 const TEMPLATES: readonly TemplateInfo[] = [
   { id: "standard", label: "Quittance standard" },

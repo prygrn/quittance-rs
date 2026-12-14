@@ -1,5 +1,5 @@
 import type { AmountErrorCode } from "./amount";
-import type { ReceiptInput } from "./api";
+import type { ReceiptInput } from "../gateway/api";
 import { isValidIsoDate } from "./iso-date";
 import { validateTenantProfileForm } from "./tenant-profile-form";
 

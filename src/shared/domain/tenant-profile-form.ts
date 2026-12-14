@@ -1,5 +1,5 @@
 import { parseAmountCents } from "./amount";
-import type { TenantProfilePayload } from "./api";
+import type { TenantProfilePayload } from "../gateway/api";
 import { isWellFormedEmail } from "./email";
 import { isFrenchPostalCode } from "./is-french-postal-code";
 import type { FieldErrorCode, ReceiptFormValues } from "./receipt-form";

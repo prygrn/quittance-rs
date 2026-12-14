@@ -1,4 +1,4 @@
-import type { TemplateInfo } from "./api";
+import type { TemplateInfo } from "../shared/gateway/api";
 import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";
 

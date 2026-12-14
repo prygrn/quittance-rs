@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import screenHtml from "../index.html?raw";
+import screenHtml from "../../index.html?raw";
 import type {
   BlindCopy,
   CommandErrorCode,
@@ -9,16 +9,20 @@ import type {
   TemplateInfo,
   TenantProfileEntry,
   TenantProfilePayload,
-} from "./api";
-import { COMMAND_ERROR_MESSAGES } from "./command-error-messages";
-import { FIELD_ERROR_MESSAGES } from "./field-error-messages";
+} from "../shared/gateway/api";
+import { COMMAND_ERROR_MESSAGES } from "../shared/domain/command-error-messages";
+import { FIELD_ERROR_MESSAGES } from "../shared/domain/field-error-messages";
 import { mountReceiptScreen } from "./mount-receipt-screen";
-import type { FieldErrorCode, ReceiptFormField, ReceiptFormValues } from "./receipt-form";
+import type {
+  FieldErrorCode,
+  ReceiptFormField,
+  ReceiptFormValues,
+} from "../shared/domain/receipt-form";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";
-import { TENANT_PROFILE_FAILURE_MESSAGES } from "./tenant-profile-failure-messages";
-import type { TenantProfileGateway } from "./tenant-profile-gateway";
+import { TENANT_PROFILE_FAILURE_MESSAGES } from "../shared/domain/tenant-profile-failure-messages";
+import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
 
 // Identifiants stables du balisage, partagés avec les futurs tests e2e.
 const FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
