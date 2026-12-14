@@ -6,7 +6,7 @@ import {
   type ReceiptFormValues,
   validateReceiptForm,
 } from "./receipt-form";
-import { sampleReceiptFormValues, sampleReceiptInput } from "./test-fixtures";
+import { sampleReceiptFormValues, sampleReceiptInput } from "../test-fixtures";
 
 const ALL_FIELDS: ReceiptFormField[] = [
   "tenantName",

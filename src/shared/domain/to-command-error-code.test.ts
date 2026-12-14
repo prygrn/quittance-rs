@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CommandErrorCode } from "./api";
+import type { CommandErrorCode } from "../gateway/api";
 import { toCommandErrorCode } from "./to-command-error-code";
 
 describe("toCommandErrorCode", () => {

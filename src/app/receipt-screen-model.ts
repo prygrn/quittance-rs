@@ -1,6 +1,6 @@
-import type { BlindCopy, CommandErrorCode, TemplateInfo } from "./api";
+import type { BlindCopy, CommandErrorCode, TemplateInfo } from "../shared/gateway/api";
 import type { PeriodMode } from "./period-mode";
-import type { ReceiptFormErrors } from "./receipt-form";
+import type { ReceiptFormErrors } from "../shared/domain/receipt-form";
 import type { ScreenState } from "./screen-state";
 import type { TenantProfileState } from "./tenant-profile-state";
 import type { ValidatedAction } from "./validated-action";

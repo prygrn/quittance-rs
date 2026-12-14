@@ -1,4 +1,4 @@
-import type { CommandErrorCode, ReceiptInput } from "./api";
+import type { CommandErrorCode, ReceiptInput } from "../shared/gateway/api";
 
 // `previewing` couvre l'aperçu demandé (`previewHtml: null`) puis reçu ; le HTML est
 // affiché par l'UI dans une `iframe srcdoc`. `error.sendRetry` garde la saisie et son

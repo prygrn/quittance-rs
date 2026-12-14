@@ -1,9 +1,9 @@
 import { canSaveTenantProfile } from "./can-save-tenant-profile";
-import { COMMAND_ERROR_MESSAGES } from "./command-error-messages";
+import { COMMAND_ERROR_MESSAGES } from "../shared/domain/command-error-messages";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
-import { setText } from "./set-text";
-import { TENANT_PROFILE_FAILURE_MESSAGES } from "./tenant-profile-failure-messages";
+import { setText } from "../shared/dom/set-text";
+import { TENANT_PROFILE_FAILURE_MESSAGES } from "../shared/domain/tenant-profile-failure-messages";
 import type { TenantProfileState } from "./tenant-profile-state";
 
 type FailureMessage = Readonly<{ title: string; text: string }>;

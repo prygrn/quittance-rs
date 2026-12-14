@@ -1,7 +1,7 @@
 import type { PeriodMode } from "./period-mode";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
-import { setText } from "./set-text";
+import { setText } from "../shared/dom/set-text";
 
 // Le bouton annonce le mode vers lequel il bascule.
 const PERIOD_MODE_BUTTON_LABELS = {

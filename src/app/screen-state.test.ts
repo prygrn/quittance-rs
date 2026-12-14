@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { ReceiptInput } from "./api";
+import type { ReceiptInput } from "../shared/gateway/api";
 import {
   INITIAL_SCREEN_STATE,
   nextScreenState,
   type ScreenEvent,
   type ScreenState,
 } from "./screen-state";
-import { sampleReceiptInput } from "./test-fixtures";
+import { sampleReceiptInput } from "../shared/test-fixtures";
 
 const INPUT: ReceiptInput = sampleReceiptInput();
 const OTHER_INPUT: ReceiptInput = { ...sampleReceiptInput(), rentCents: 70_000 };

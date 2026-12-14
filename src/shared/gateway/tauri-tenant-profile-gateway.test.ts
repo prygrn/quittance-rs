@@ -4,7 +4,7 @@ import type { TenantProfileEntry, TenantProfilePayload } from "./api";
 import type { InvokeCommand } from "./invoke-command";
 import { createTauriTenantProfileGateway } from "./tauri-tenant-profile-gateway";
 import type { TenantProfileGateway } from "./tenant-profile-gateway";
-import { toCommandErrorCode } from "./to-command-error-code";
+import { toCommandErrorCode } from "../domain/to-command-error-code";
 
 const TENANT_PROFILES: readonly TenantProfileEntry[] = [
   { id: "jeanne-martin", label: "Jeanne Martin" },

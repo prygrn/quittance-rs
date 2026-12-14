@@ -1,20 +1,25 @@
-import type { BlindCopy, CommandErrorCode, TenantProfileEntry, TenantProfilePayload } from "./api";
+import type {
+  BlindCopy,
+  CommandErrorCode,
+  TenantProfileEntry,
+  TenantProfilePayload,
+} from "../shared/gateway/api";
 import { canRequestPreview } from "./can-request-preview";
 import { canSaveTenantProfile } from "./can-save-tenant-profile";
-import { createOption } from "./create-option";
+import { createOption } from "../shared/dom/create-option";
 import { findReceiptScreenElements } from "./find-receipt-screen-elements";
-import { formatAmountInput } from "./format-amount-input";
-import { frenchDateToIsoDate } from "./french-date-to-iso-date";
-import { isoDateToFrenchDate } from "./iso-date-to-french-date";
-import { localCalendarMonth } from "./local-calendar-month";
-import { monthPeriod } from "./month-period";
+import { formatAmountInput } from "../shared/domain/format-amount-input";
+import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
+import { isoDateToFrenchDate } from "../shared/domain/iso-date-to-french-date";
+import { localCalendarMonth } from "../shared/domain/local-calendar-month";
+import { monthPeriod } from "../shared/domain/month-period";
 import type { PeriodMode } from "./period-mode";
 import {
   type ReceiptFormErrors,
   type ReceiptFormResult,
   type ReceiptFormValues,
   validateReceiptForm,
-} from "./receipt-form";
+} from "../shared/domain/receipt-form";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { readReceiptFormValues } from "./read-receipt-form-values";
@@ -27,10 +32,10 @@ import {
   type ScreenEvent,
 } from "./screen-state";
 import type { SendRequest } from "./send-request";
-import { validateTenantProfileForm } from "./tenant-profile-form";
-import type { TenantProfileGateway } from "./tenant-profile-gateway";
+import { validateTenantProfileForm } from "../shared/domain/tenant-profile-form";
+import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
 import type { TenantProfileState } from "./tenant-profile-state";
-import { toCommandErrorCode } from "./to-command-error-code";
+import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 import type { ValidatedAction } from "./validated-action";
 
 const LOG_CODES = {

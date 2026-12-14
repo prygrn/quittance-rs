@@ -1,4 +1,4 @@
-import type { CommandErrorCode } from "./api";
+import type { CommandErrorCode } from "../gateway/api";
 
 /** Titre et explication non technique de chaque échec de commande, repris de la maquette. */
 export const COMMAND_ERROR_MESSAGES: Readonly<

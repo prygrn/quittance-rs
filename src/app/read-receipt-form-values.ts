@@ -1,4 +1,4 @@
-import type { ReceiptFormField, ReceiptFormValues } from "./receipt-form";
+import type { ReceiptFormField, ReceiptFormValues } from "../shared/domain/receipt-form";
 
 /** Lit les valeurs brutes des champs, telles que saisies. */
 export function readReceiptFormValues(
