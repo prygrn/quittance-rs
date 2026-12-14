@@ -5,7 +5,6 @@ export interface ReceiptScreenElements {
   readonly form: HTMLFormElement;
   /** Regroupe tous les champs et le choix du modèle, désactivés d'un bloc pendant l'envoi. */
   readonly formControls: HTMLFieldSetElement;
-  readonly templateSelect: HTMLSelectElement;
   readonly tenantProfileSelect: HTMLSelectElement;
   /** Option « aucune fiche », conservée quand la liste des fiches est reconstruite. */
   readonly tenantProfileEmptyOption: HTMLOptionElement;

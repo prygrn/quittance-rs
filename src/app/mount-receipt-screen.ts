@@ -11,6 +11,7 @@ import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { formatAmountInput } from "../shared/domain/format-amount-input";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
+import { mountTemplatePicker } from "../features/template-picker/template-picker";
 import {
   type ReceiptFormErrors,
   type ReceiptFormResult,
@@ -35,8 +36,6 @@ import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 import type { ValidatedAction } from "./validated-action";
 
 const LOG_CODES = {
-  TEMPLATE_LISTING_FAILED: "UI_TEMPLATE_LISTING_FAILED",
-  NO_TEMPLATE: "UI_NO_TEMPLATE",
   PREVIEW_FAILED: "UI_PREVIEW_FAILED",
   SEND_FAILED: "UI_SEND_FAILED",
   TENANT_PROFILE_LISTING_FAILED: "UI_TENANT_PROFILE_LISTING_FAILED",
@@ -84,6 +83,13 @@ export async function mountReceiptScreen(options: {
       model = { ...model, periodMode };
       applyFormEdit();
     },
+  });
+
+  const templatePicker = mountTemplatePicker({
+    root: options.root,
+    listTemplates: () => gateway.listTemplates(),
+    onTemplatesListed: (templates) => update({ templates }),
+    onTemplateListingFailed: (code) => update({ templateLoadError: code }),
   });
 
   const readValues = (): ReceiptFormValues => {
@@ -147,7 +153,7 @@ export async function mountReceiptScreen(options: {
     }
     const request: PreviewRequest = {
       input: validation.input,
-      templateId: elements.templateSelect.value,
+      templateId: templatePicker.selectedTemplateId(),
     };
     model = { ...model, fieldErrors: null, isPreviewStale: false };
     dispatch({ type: "previewRequested", ...request });
@@ -201,7 +207,7 @@ export async function mountReceiptScreen(options: {
     fieldInputs.propertyCity.value = profile.propertyAddress.city;
     fieldInputs.rentAmount.value = formatAmountInput(profile.rentCents);
     fieldInputs.chargesAmount.value = formatAmountInput(profile.chargesCents);
-    elements.templateSelect.value = profile.templateId;
+    templatePicker.selectTemplate(profile.templateId);
     model = { ...model, tenantProfileState: IDLE_TENANT_PROFILE_STATE };
     applyFormEdit();
   };
@@ -211,7 +217,7 @@ export async function mountReceiptScreen(options: {
     Object.values(elements.fieldInputs).forEach((input) => {
       input.value = "";
     });
-    elements.templateSelect.value = model.templates[0]?.id ?? "";
+    templatePicker.selectTemplate(model.templates[0]?.id ?? "");
     elements.tenantProfileSelect.value = "";
     periodPicker.showCurrentMonth();
     update({
@@ -314,7 +320,7 @@ export async function mountReceiptScreen(options: {
       return;
     }
     const profile: TenantProfilePayload = {
-      templateId: elements.templateSelect.value,
+      templateId: templatePicker.selectedTemplateId(),
       ...validation.fields,
     };
     update({
@@ -354,30 +360,6 @@ export async function mountReceiptScreen(options: {
     }
   };
 
-  const listTemplates = async (): Promise<void> => {
-    try {
-      const templates = await gateway.listTemplates();
-      if (templates.length === 0) {
-        console.error(`[${LOG_CODES.NO_TEMPLATE}] the backend lists no receipt template`);
-        update({ templateLoadError: "template" });
-        return;
-      }
-      const ownerDocument = elements.templateSelect.ownerDocument;
-      elements.templateSelect.replaceChildren(
-        ...templates.map((template) =>
-          createOption({ ownerDocument, value: template.id, label: template.label }),
-        ),
-      );
-      update({ templates });
-    } catch (reason: unknown) {
-      console.error(
-        `[${LOG_CODES.TEMPLATE_LISTING_FAILED}] template listing command failed`,
-        reason,
-      );
-      update({ templateLoadError: toCommandErrorCode(reason) });
-    }
-  };
-
   const listTenantProfiles = async (): Promise<void> => {
     try {
       showTenantProfiles(await tenantProfileGateway.listTenantProfiles());
@@ -407,7 +389,7 @@ export async function mountReceiptScreen(options: {
   );
   update({});
 
-  await Promise.all([listTemplates(), listTenantProfiles()]);
+  await Promise.all([templatePicker.loadTemplates(), listTenantProfiles()]);
 }
 
 // Les dates se saisissent en jj/mm/aaaa (maquette) ; `validateReceiptForm` attend de l'ISO.
