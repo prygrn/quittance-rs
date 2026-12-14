@@ -34,4 +34,44 @@ export default tseslint.config(
       ],
     },
   },
+  // Sens des dépendances du frontend : app importe features et shared, une zone importe
+  // seulement shared, shared n'importe ni app ni features. La règle compare le chemin
+  // d'import tel qu'écrit, sans le résoudre.
+  {
+    files: ["src/shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(\\.\\./)+(app|features)(/|$)",
+              message: "src/shared/ imports nothing from src/app/ or src/features/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/features/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(\\.\\./)+(app|features)(/|$)",
+              message: "A zone under src/features/ imports nothing from src/app/ or another zone.",
+            },
+            // Une zone est un dossier plat : remonter d'un seul niveau mène à une autre zone.
+            {
+              regex: "^\\.\\./(?!\\.\\./)",
+              message: "A zone under src/features/ imports nothing from another zone.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
