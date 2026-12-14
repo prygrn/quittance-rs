@@ -33,9 +33,13 @@ export interface PeriodPickerOptions {
   readonly onPeriodModeSwitch: (periodMode: PeriodMode) => void;
 }
 
+export interface PeriodPickerView {
+  /** Affiche les listes du mois en mode `month`, les champs de la période en mode `manual`. */
+  readonly periodMode: PeriodMode;
+}
+
 export interface PeriodPicker {
-  /** Affiche les listes du mois ou les champs de la période selon le mode de saisie. */
-  readonly render: (view: { readonly periodMode: PeriodMode }) => void;
+  readonly render: (view: PeriodPickerView) => void;
   /** Remplit les listes du mois et de l'année, puis y sélectionne le mois courant. */
   readonly showCurrentMonth: () => void;
   readonly chosenMonthBounds: () => PeriodBounds;
@@ -96,7 +100,7 @@ export function mountPeriodPicker(options: PeriodPickerOptions): PeriodPicker {
     options.onPeriodModeSwitch(NEXT_PERIOD_MODE[periodMode]);
   };
 
-  const render = (view: { readonly periodMode: PeriodMode }): void => {
+  const render = (view: PeriodPickerView): void => {
     monthPeriodFields.hidden = view.periodMode !== "month";
     manualPeriodFields.hidden = view.periodMode !== "manual";
     setText({ element: periodModeButton, text: PERIOD_MODE_BUTTON_LABELS[view.periodMode] });
