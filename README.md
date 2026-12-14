@@ -197,4 +197,4 @@ Le hook `pre-push` ne bloque que les branches `main` et `master` : il laisse pas
 
 ## Statut
 
-Version 1.1.0 : saisie, aperçu et envoi des quittances, signature protégée contre la copie, fiches locataire. Le détail des versions est dans le [CHANGELOG](CHANGELOG.md).
+Version 1.2.0 : saisie, aperçu et envoi des quittances, période au mois, adresses en trois champs, copie cachée facultative, signature protégée contre la copie, fiches locataire. Le détail des versions est dans le [CHANGELOG](CHANGELOG.md).
