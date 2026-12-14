@@ -1,5 +1,5 @@
 import type { CalendarMonth } from "./month-period";
-import { requireValidClockDate } from "./require-valid-clock-date";
+import { requireValidClockDate } from "../../shared/domain/require-valid-clock-date";
 
 /**
  * Mois calendaire local de `date`. Lève une erreur pour une date invalide.
