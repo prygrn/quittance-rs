@@ -8,6 +8,7 @@ import { FIELD_ERROR_MESSAGES } from "../shared/domain/field-error-messages";
 import { formatEuroCents } from "../shared/domain/format-euro-cents";
 import type { PeriodPicker } from "../features/period-picker/period-picker";
 import type { ReceiptFormField, ReceiptFormValues } from "../shared/domain/receipt-form";
+import type { RecipientLine } from "../features/recipient-line/recipient-line";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { renderTenantProfileControls } from "./render-tenant-profile-controls";
@@ -63,10 +64,11 @@ const PREVIEW_STATUSES = {
 export function renderReceiptScreen(options: {
   readonly elements: ReceiptScreenElements;
   readonly periodPicker: PeriodPicker;
+  readonly recipientZone: RecipientLine;
   readonly model: ReceiptScreenModel;
   readonly formValues: ReceiptFormValues;
 }): void {
-  const { elements, periodPicker, model, formValues } = options;
+  const { elements, periodPicker, recipientZone, model, formValues } = options;
   const { screenState } = model;
   const isSending = screenState.status === "sending";
   const isWaitingForPreview = isPreviewPending(screenState);
@@ -112,9 +114,7 @@ export function renderReceiptScreen(options: {
     isWellFormedEmail(recipient) &&
     (previewHtml !== null || (isIdleWithoutErrors && model.isPreviewStale)) &&
     screenState.status !== "sent";
-  elements.recipientLine.hidden = !hasRecipient;
-  setText({ element: elements.recipient, text: hasRecipient ? recipient : "" });
-  elements.blindCopyOption.disabled = isSending;
+  recipientZone.render({ recipient: hasRecipient ? recipient : null, isSending });
 
   elements.previewButton.disabled = !canRequestPreview(model);
   elements.previewButton.setAttribute("aria-busy", String(isWaitingForPreview));

@@ -33,10 +33,6 @@ export interface ReceiptScreenElements {
   readonly sendFailure: HTMLElement;
   readonly sendFailureTitle: HTMLElement;
   readonly sendFailureText: HTMLElement;
-  readonly recipientLine: HTMLElement;
-  readonly recipient: HTMLElement;
-  /** Case « M'envoyer une copie cachée », hors des champs de la quittance et de la fiche. */
-  readonly blindCopyOption: HTMLInputElement;
   readonly previewButton: HTMLButtonElement;
   readonly sendButton: HTMLButtonElement;
   readonly sendButtonSpinner: HTMLElement;

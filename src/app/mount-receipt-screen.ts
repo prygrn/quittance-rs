@@ -11,6 +11,7 @@ import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { formatAmountInput } from "../shared/domain/format-amount-input";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
+import { mountRecipientLine } from "../features/recipient-line/recipient-line";
 import { mountTemplatePicker } from "../features/template-picker/template-picker";
 import {
   type ReceiptFormErrors,
@@ -92,6 +93,8 @@ export async function mountReceiptScreen(options: {
     onTemplateListingFailed: (code) => update({ templateLoadError: code }),
   });
 
+  const recipientZone = mountRecipientLine({ root: options.root });
+
   const readValues = (): ReceiptFormValues => {
     const values = readReceiptFormValues(elements.fieldInputs);
     return model.periodMode === "month"
@@ -100,7 +103,13 @@ export async function mountReceiptScreen(options: {
   };
   const update = (changes: Partial<ReceiptScreenModel>): void => {
     model = { ...model, ...changes };
-    renderReceiptScreen({ elements, periodPicker, model, formValues: readValues() });
+    renderReceiptScreen({
+      elements,
+      periodPicker,
+      recipientZone,
+      model,
+      formValues: readValues(),
+    });
   };
   const dispatch = (event: ScreenEvent): void => {
     update({ screenState: nextScreenState(model.screenState, event) });
@@ -135,7 +144,7 @@ export async function mountReceiptScreen(options: {
   const handleEdit = (event: Event): void => {
     if (
       event.target !== elements.tenantProfileSelect &&
-      event.target !== elements.blindCopyOption
+      !recipientZone.isBlindCopyOption(event.target)
     ) {
       applyFormEdit();
     }
@@ -173,7 +182,7 @@ export async function mountReceiptScreen(options: {
     if (state === previousState || state.status !== "sending") {
       return;
     }
-    const blindCopy: BlindCopy = elements.blindCopyOption.checked ? "landlord" : "none";
+    const blindCopy: BlindCopy = recipientZone.blindCopy();
     model = { ...model, lastSendBlindCopy: blindCopy };
     const request: SendRequest = { input: state.input, templateId: state.templateId, blindCopy };
     gateway.sendReceipt(request).then(
