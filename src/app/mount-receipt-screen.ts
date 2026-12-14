@@ -10,10 +10,9 @@ import { createOption } from "../shared/dom/create-option";
 import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { formatAmountInput } from "../shared/domain/format-amount-input";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
-import { isoDateToFrenchDate } from "../shared/domain/iso-date-to-french-date";
-import { localCalendarMonth } from "../shared/domain/local-calendar-month";
-import { monthPeriod } from "../shared/domain/month-period";
-import type { PeriodMode } from "./period-mode";
+import { mountPeriodPicker } from "../features/period-picker/period-picker";
+import { mountRecipientLine } from "../features/recipient-line/recipient-line";
+import { mountTemplatePicker } from "../features/template-picker/template-picker";
 import {
   type ReceiptFormErrors,
   type ReceiptFormResult,
@@ -24,7 +23,6 @@ import type { ReceiptGateway } from "./receipt-gateway";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { readReceiptFormValues } from "./read-receipt-form-values";
 import { renderReceiptScreen } from "./render-receipt-screen";
-import { showMonthPeriodOptions } from "./show-month-period-options";
 import {
   INITIAL_SCREEN_STATE,
   nextScreenState,
@@ -39,8 +37,6 @@ import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 import type { ValidatedAction } from "./validated-action";
 
 const LOG_CODES = {
-  TEMPLATE_LISTING_FAILED: "UI_TEMPLATE_LISTING_FAILED",
-  NO_TEMPLATE: "UI_NO_TEMPLATE",
   PREVIEW_FAILED: "UI_PREVIEW_FAILED",
   SEND_FAILED: "UI_SEND_FAILED",
   TENANT_PROFILE_LISTING_FAILED: "UI_TENANT_PROFILE_LISTING_FAILED",
@@ -50,13 +46,6 @@ const LOG_CODES = {
 } as const;
 
 const IDLE_TENANT_PROFILE_STATE: TenantProfileState = { status: "idle" };
-
-const NEXT_PERIOD_MODE = {
-  month: "manual",
-  manual: "month",
-} as const satisfies Record<PeriodMode, PeriodMode>;
-
-type PeriodBounds = Pick<ReceiptFormValues, "periodStart" | "periodEnd">;
 
 /**
  * Branche l'écran de quittance sur le balisage de `index.html` présent dans `root`,
@@ -83,33 +72,44 @@ export async function mountReceiptScreen(options: {
     periodMode: "month",
     lastSendBlindCopy: "none",
   };
-  const showCurrentMonth = (): void => {
-    showMonthPeriodOptions({
-      monthSelect: elements.periodMonthSelect,
-      yearSelect: elements.periodYearSelect,
-      currentMonth: localCalendarMonth(options.now()),
-    });
-  };
-  showCurrentMonth();
+  const periodPicker = mountPeriodPicker({
+    root: options.root,
+    now: options.now,
+    periodMode: () => model.periodMode,
+    fillPeriodBounds: (bounds) => {
+      elements.fieldInputs.periodStart.value = bounds.periodStart;
+      elements.fieldInputs.periodEnd.value = bounds.periodEnd;
+    },
+    onPeriodModeSwitch: (periodMode) => {
+      model = { ...model, periodMode };
+      applyFormEdit();
+    },
+  });
 
-  // Bornes du mois choisi, au format jj/mm/aaaa des champs de la période.
-  const chosenMonthBounds = (): PeriodBounds => {
-    const period = monthPeriod({
-      year: Number(elements.periodYearSelect.value),
-      month: Number(elements.periodMonthSelect.value),
-    });
-    return {
-      periodStart: isoDateToFrenchDate(period.periodStart),
-      periodEnd: isoDateToFrenchDate(period.periodEnd),
-    };
-  };
+  const templatePicker = mountTemplatePicker({
+    root: options.root,
+    listTemplates: () => gateway.listTemplates(),
+    onTemplatesListed: (templates) => update({ templates }),
+    onTemplateListingFailed: (code) => update({ templateLoadError: code }),
+  });
+
+  const recipientZone = mountRecipientLine({ root: options.root });
+
   const readValues = (): ReceiptFormValues => {
     const values = readReceiptFormValues(elements.fieldInputs);
-    return model.periodMode === "month" ? { ...values, ...chosenMonthBounds() } : values;
+    return model.periodMode === "month"
+      ? { ...values, ...periodPicker.chosenMonthBounds() }
+      : values;
   };
   const update = (changes: Partial<ReceiptScreenModel>): void => {
     model = { ...model, ...changes };
-    renderReceiptScreen({ elements, model, formValues: readValues() });
+    renderReceiptScreen({
+      elements,
+      periodPicker,
+      recipientZone,
+      model,
+      formValues: readValues(),
+    });
   };
   const dispatch = (event: ScreenEvent): void => {
     update({ screenState: nextScreenState(model.screenState, event) });
@@ -144,20 +144,10 @@ export async function mountReceiptScreen(options: {
   const handleEdit = (event: Event): void => {
     if (
       event.target !== elements.tenantProfileSelect &&
-      event.target !== elements.blindCopyOption
+      !recipientZone.isBlindCopyOption(event.target)
     ) {
       applyFormEdit();
     }
-  };
-
-  const switchPeriodMode = (): void => {
-    if (model.periodMode === "month") {
-      const bounds = chosenMonthBounds();
-      elements.fieldInputs.periodStart.value = bounds.periodStart;
-      elements.fieldInputs.periodEnd.value = bounds.periodEnd;
-    }
-    model = { ...model, periodMode: NEXT_PERIOD_MODE[model.periodMode] };
-    applyFormEdit();
   };
 
   const requestPreview = (): void => {
@@ -172,7 +162,7 @@ export async function mountReceiptScreen(options: {
     }
     const request: PreviewRequest = {
       input: validation.input,
-      templateId: elements.templateSelect.value,
+      templateId: templatePicker.selectedTemplateId(),
     };
     model = { ...model, fieldErrors: null, isPreviewStale: false };
     dispatch({ type: "previewRequested", ...request });
@@ -192,7 +182,7 @@ export async function mountReceiptScreen(options: {
     if (state === previousState || state.status !== "sending") {
       return;
     }
-    const blindCopy: BlindCopy = elements.blindCopyOption.checked ? "landlord" : "none";
+    const blindCopy: BlindCopy = recipientZone.blindCopy();
     model = { ...model, lastSendBlindCopy: blindCopy };
     const request: SendRequest = { input: state.input, templateId: state.templateId, blindCopy };
     gateway.sendReceipt(request).then(
@@ -226,7 +216,7 @@ export async function mountReceiptScreen(options: {
     fieldInputs.propertyCity.value = profile.propertyAddress.city;
     fieldInputs.rentAmount.value = formatAmountInput(profile.rentCents);
     fieldInputs.chargesAmount.value = formatAmountInput(profile.chargesCents);
-    elements.templateSelect.value = profile.templateId;
+    templatePicker.selectTemplate(profile.templateId);
     model = { ...model, tenantProfileState: IDLE_TENANT_PROFILE_STATE };
     applyFormEdit();
   };
@@ -236,9 +226,9 @@ export async function mountReceiptScreen(options: {
     Object.values(elements.fieldInputs).forEach((input) => {
       input.value = "";
     });
-    elements.templateSelect.value = model.templates[0]?.id ?? "";
+    templatePicker.selectTemplate(model.templates[0]?.id ?? "");
     elements.tenantProfileSelect.value = "";
-    showCurrentMonth();
+    periodPicker.showCurrentMonth();
     update({
       screenState: nextScreenState(model.screenState, { type: "formEdited" }),
       fieldErrors: null,
@@ -339,7 +329,7 @@ export async function mountReceiptScreen(options: {
       return;
     }
     const profile: TenantProfilePayload = {
-      templateId: elements.templateSelect.value,
+      templateId: templatePicker.selectedTemplateId(),
       ...validation.fields,
     };
     update({
@@ -379,30 +369,6 @@ export async function mountReceiptScreen(options: {
     }
   };
 
-  const listTemplates = async (): Promise<void> => {
-    try {
-      const templates = await gateway.listTemplates();
-      if (templates.length === 0) {
-        console.error(`[${LOG_CODES.NO_TEMPLATE}] the backend lists no receipt template`);
-        update({ templateLoadError: "template" });
-        return;
-      }
-      const ownerDocument = elements.templateSelect.ownerDocument;
-      elements.templateSelect.replaceChildren(
-        ...templates.map((template) =>
-          createOption({ ownerDocument, value: template.id, label: template.label }),
-        ),
-      );
-      update({ templates });
-    } catch (reason: unknown) {
-      console.error(
-        `[${LOG_CODES.TEMPLATE_LISTING_FAILED}] template listing command failed`,
-        reason,
-      );
-      update({ templateLoadError: toCommandErrorCode(reason) });
-    }
-  };
-
   const listTenantProfiles = async (): Promise<void> => {
     try {
       showTenantProfiles(await tenantProfileGateway.listTenantProfiles());
@@ -421,7 +387,6 @@ export async function mountReceiptScreen(options: {
     event.preventDefault();
     requestPreview();
   });
-  elements.periodModeButton.addEventListener("click", switchPeriodMode);
   elements.sendButton.addEventListener("click", requestSend);
   elements.retryButton.addEventListener("click", requestSend);
   elements.tenantProfileSelect.addEventListener("change", loadTenantProfile);
@@ -433,7 +398,7 @@ export async function mountReceiptScreen(options: {
   );
   update({});
 
-  await Promise.all([listTemplates(), listTenantProfiles()]);
+  await Promise.all([templatePicker.loadTemplates(), listTenantProfiles()]);
 }
 
 // Les dates se saisissent en jj/mm/aaaa (maquette) ; `validateReceiptForm` attend de l'ISO.

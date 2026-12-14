@@ -1,5 +1,5 @@
 import type { BlindCopy, CommandErrorCode, TemplateInfo } from "../shared/gateway/api";
-import type { PeriodMode } from "./period-mode";
+import type { PeriodMode } from "../features/period-picker/period-mode";
 import type { ReceiptFormErrors } from "../shared/domain/receipt-form";
 import type { ScreenState } from "./screen-state";
 import type { TenantProfileState } from "./tenant-profile-state";

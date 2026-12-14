@@ -1,6 +1,6 @@
-import { createOption } from "../shared/dom/create-option";
-import { FRENCH_MONTH_NAMES } from "../shared/domain/french-month-names";
-import type { CalendarMonth } from "../shared/domain/month-period";
+import { createOption } from "../../shared/dom/create-option";
+import { FRENCH_MONTH_NAMES } from "./french-month-names";
+import type { CalendarMonth } from "./month-period";
 
 // Années proposées, relatives à l'année courante.
 const YEAR_OFFSETS = [-1, 0, 1] as const;

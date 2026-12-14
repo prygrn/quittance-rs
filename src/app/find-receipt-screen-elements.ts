@@ -1,5 +1,6 @@
 import type { ReceiptFormField } from "../shared/domain/receipt-form";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
+import { type ElementLookup, requireElement } from "../shared/dom/require-element";
 
 // Identifiants stables du balisage, repris par les tests et les futurs tests e2e.
 const RECEIPT_FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
@@ -20,12 +21,6 @@ const RECEIPT_FIELD_IDS: Readonly<Record<ReceiptFormField, string>> = {
 
 const FIELD_ERROR_ID_SUFFIX = "-error";
 
-interface ElementLookup<T extends Element> {
-  readonly root: ParentNode;
-  readonly selector: string;
-  readonly type: new () => T;
-}
-
 /**
  * Retrouve les éléments de l'écran dans `root` ; lève une erreur explicite si le balisage
  * de `index.html` ne correspond plus à ce que l'écran attend.
@@ -44,7 +39,6 @@ export function findReceiptScreenElements(root: ParentNode): ReceiptScreenElemen
   return {
     form: find({ selector: "#receipt-form", type: HTMLFormElement }),
     formControls: find({ selector: "#form-controls", type: HTMLFieldSetElement }),
-    templateSelect: find({ selector: "#template", type: HTMLSelectElement }),
     tenantProfileSelect: find({ selector: "#tenant-profile", type: HTMLSelectElement }),
     tenantProfileEmptyOption: find({
       selector: '#tenant-profile option[value=""]',
@@ -81,11 +75,6 @@ export function findReceiptScreenElements(root: ParentNode): ReceiptScreenElemen
       selector: "#tenant-profile-failure .banner-text",
       type: HTMLElement,
     }),
-    periodMonthSelect: find({ selector: "#period-month", type: HTMLSelectElement }),
-    periodYearSelect: find({ selector: "#period-year", type: HTMLSelectElement }),
-    monthPeriodFields: find({ selector: "#month-period", type: HTMLElement }),
-    manualPeriodFields: find({ selector: "#manual-period", type: HTMLElement }),
-    periodModeButton: find({ selector: "#period-mode-button", type: HTMLButtonElement }),
     fieldInputs: mapFields((field) => requireTextField({ root, id: RECEIPT_FIELD_IDS[field] })),
     fieldErrorMessages: byField({
       selectorOf: (id) => `#${id}${FIELD_ERROR_ID_SUFFIX}`,
@@ -109,9 +98,6 @@ export function findReceiptScreenElements(root: ParentNode): ReceiptScreenElemen
     sendFailure: find({ selector: "#send-failure", type: HTMLElement }),
     sendFailureTitle: find({ selector: "#send-failure .banner-title", type: HTMLElement }),
     sendFailureText: find({ selector: "#send-failure .banner-text", type: HTMLElement }),
-    recipientLine: find({ selector: "#recipient-line", type: HTMLElement }),
-    recipient: find({ selector: "#recipient-line .recipient", type: HTMLElement }),
-    blindCopyOption: find({ selector: "#blind-copy", type: HTMLInputElement }),
     previewButton: find({ selector: "#preview-button", type: HTMLButtonElement }),
     sendButton: find({ selector: "#send-button", type: HTMLButtonElement }),
     sendButtonSpinner: find({ selector: "#send-button .spinner", type: HTMLElement }),
@@ -151,16 +137,6 @@ function mapFields<T>(valueOf: (field: ReceiptFormField) => T): Record<ReceiptFo
     ReceiptFormField,
     T
   >;
-}
-
-function requireElement<T extends Element>(lookup: ElementLookup<T>): T {
-  const element = lookup.root.querySelector(lookup.selector);
-  if (!(element instanceof lookup.type)) {
-    throw new Error(
-      `[UI_MARKUP_MISMATCH] receipt screen expects ${lookup.selector} to be a ${lookup.type.name}, found ${element?.tagName ?? "nothing"}`,
-    );
-  }
-  return element;
 }
 
 function requireTextField(options: {

@@ -1,4 +1,4 @@
-import { isValidIsoDate } from "./iso-date";
+import { isValidIsoDate } from "../../shared/domain/iso-date";
 
 /**
  * Convertit une date ISO `YYYY-MM-DD` en date `jj/mm/aaaa`, telle qu'on la saisit.
