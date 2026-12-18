@@ -1,4 +1,4 @@
-import { requireValidClockDate } from "./require-valid-clock-date";
+import { requireValidClockDate } from "../shared/domain/require-valid-clock-date";
 
 /**
  * Date calendaire locale de `date` au format ISO `YYYY-MM-DD`.

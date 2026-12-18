@@ -1,8 +1,8 @@
-import type { Address, TenantProfileEntry, TenantProfilePayload } from "./api";
+import type { Address, TenantProfileEntry, TenantProfilePayload } from "../shared/gateway/api";
 import { invalidCommandResponseError } from "./invalid-command-response-error";
 import type { InvokeCommand } from "./invoke-command";
 import { readOwnField } from "./read-own-field";
-import type { TenantProfileGateway } from "./tenant-profile-gateway";
+import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
 
 /**
  * Passerelle vers les commandes Tauri `list_tenant_profiles`, `load_tenant_profile`,

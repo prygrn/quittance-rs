@@ -64,14 +64,26 @@ La documentation du comportement, ce sont les tests : chaque crate et chaque mod
 
 `src/` est rangé par zone de l'écran, pour qu'une évolution d'interface touche un seul dossier de zone, plus `index.html`, seul fichier de balisage.
 
-| Chemin                        | Contenu                                                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                    | Point d'entrée `main.ts`, assemblage de l'écran, état central (`ReceiptScreenModel`, `screen-state.ts`), `receipt-screen.css`                                                                                                                                                                                                                                                 |
-| `src/features/<zone>/`        | Une zone de l'écran : `period-picker` (période de la quittance), `template-picker` (liste des modèles), `recipient-line` (destinataire et copie cachée), `tenant-profile` (fiches locataire), `preview-pane` (aperçu et son statut), `send-actions` (boutons d'aperçu et d'envoi, bandeaux d'envoi, annonce vocale) ; les champs de la quittance restent à extraire de `app/` |
-| `src/shared/domain/`          | Fonctions pures et types du domaine, sans DOM ni Tauri                                                                                                                                                                                                                                                                                                                        |
-| `src/shared/gateway/`         | Passerelles vers les commandes du backend Tauri                                                                                                                                                                                                                                                                                                                               |
-| `src/shared/dom/`             | Petits utilitaires DOM                                                                                                                                                                                                                                                                                                                                                        |
-| `src/shared/test-fixtures.ts` | Données partagées par les tests                                                                                                                                                                                                                                                                                                                                               |
+| Chemin                        | Contenu                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/`                    | Point d'entrée `main.ts`, assemblage de l'écran, état central (`ReceiptScreenModel`, `screen-state.ts`), passerelles Tauri, `receipt-screen.css` |
+| `src/features/<zone>/`        | Une zone de l'écran (liste ci-dessous)                                                                                                           |
+| `src/shared/domain/`          | Fonctions pures et types du domaine, sans DOM ni Tauri                                                                                           |
+| `src/shared/gateway/`         | Types échangés avec le backend et interface de la passerelle des fiches                                                                          |
+| `src/shared/dom/`             | Petits utilitaires DOM                                                                                                                           |
+| `src/shared/test-fixtures.ts` | Données partagées par les tests                                                                                                                  |
+
+Zones de l'écran :
+
+| Zone              | Contenu                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `receipt-fields`  | Formulaire de la quittance : champs, erreurs de saisie, total, verrouillage pendant l'envoi |
+| `period-picker`   | Période de la quittance                                                                     |
+| `template-picker` | Liste des modèles                                                                           |
+| `tenant-profile`  | Fiches locataire                                                                            |
+| `recipient-line`  | Destinataire et copie cachée                                                                |
+| `preview-pane`    | Aperçu et son statut                                                                        |
+| `send-actions`    | Boutons d'aperçu et d'envoi, bandeaux d'envoi, annonce vocale                               |
 
 Sens des dépendances, vérifié par ESLint (`no-restricted-imports`, dans `eslint.config.js`) :
 
@@ -87,7 +99,7 @@ Rangement d'un fichier, avec son test :
 - importé par plusieurs zones, ou par `app/` et une zone : dans `shared/` ;
 - utilisé seulement par `app/` : dans `app/`.
 
-Un fichier qui importe un module de `app/` reste dans `app/`. C'est le cas des passerelles de quittance (`receipt-gateway.ts`, `tauri-receipt-gateway.ts`) et de `send-request.ts`, qui dépendent du type `PreviewRequest` de `screen-state.ts`.
+Un fichier qui importe un module de `app/` reste dans `app/`. C'est le cas de la passerelle de quittance (`receipt-gateway.ts`, `tauri-receipt-gateway.ts`) et de `send-request.ts`, qui dépendent du type `PreviewRequest` de `screen-state.ts`.
 
 ## Configuration
 

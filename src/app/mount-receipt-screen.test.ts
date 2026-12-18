@@ -11,7 +11,7 @@ import type {
   TenantProfilePayload,
 } from "../shared/gateway/api";
 import { COMMAND_ERROR_MESSAGES } from "../shared/domain/command-error-messages";
-import { FIELD_ERROR_MESSAGES } from "../shared/domain/field-error-messages";
+import { FIELD_ERROR_MESSAGES } from "../features/receipt-fields/field-error-messages";
 import { mountReceiptScreen } from "./mount-receipt-screen";
 import type {
   FieldErrorCode,

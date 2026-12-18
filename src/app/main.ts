@@ -4,7 +4,7 @@ import "./receipt-screen.css";
 import { mountReceiptScreen } from "./mount-receipt-screen";
 import type { ReceiptGateway } from "./receipt-gateway";
 import { createTauriReceiptGateway } from "./tauri-receipt-gateway";
-import { createTauriTenantProfileGateway } from "../shared/gateway/tauri-tenant-profile-gateway";
+import { createTauriTenantProfileGateway } from "./tauri-tenant-profile-gateway";
 import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
 
 const now = (): Date => new Date();
