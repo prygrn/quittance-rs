@@ -32,7 +32,7 @@ import {
 import type { SendRequest } from "./send-request";
 import { validateTenantProfileForm } from "../shared/domain/tenant-profile-form";
 import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
-import type { TenantProfileState } from "./tenant-profile-state";
+import type { TenantProfileState } from "../features/tenant-profile/tenant-profile-state";
 import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 import type { ValidatedAction } from "./validated-action";
 

@@ -4,7 +4,7 @@ import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
 import { setText } from "../shared/dom/set-text";
 import { TENANT_PROFILE_FAILURE_MESSAGES } from "../shared/domain/tenant-profile-failure-messages";
-import type { TenantProfileState } from "./tenant-profile-state";
+import type { TenantProfileState } from "../features/tenant-profile/tenant-profile-state";
 
 type FailureMessage = Readonly<{ title: string; text: string }>;
 

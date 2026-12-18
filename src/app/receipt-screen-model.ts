@@ -2,7 +2,7 @@ import type { BlindCopy, CommandErrorCode, TemplateInfo } from "../shared/gatewa
 import type { PeriodMode } from "../features/period-picker/period-mode";
 import type { ReceiptFormErrors } from "../shared/domain/receipt-form";
 import type { ScreenState } from "./screen-state";
-import type { TenantProfileState } from "./tenant-profile-state";
+import type { TenantProfileState } from "../features/tenant-profile/tenant-profile-state";
 import type { ValidatedAction } from "./validated-action";
 
 /** État complet de l'écran : la machine `ScreenState` et ce que seule l'UI doit retenir. */
