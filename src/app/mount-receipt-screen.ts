@@ -1,10 +1,12 @@
 import type { BlindCopy } from "../shared/gateway/api";
-import { canRequestPreview } from "./can-request-preview";
+import { canRequestPreview } from "../shared/domain/can-request-preview";
 import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
 import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenant-profile-state";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
+import { mountPreviewPane } from "../features/preview-pane/preview-pane";
 import { mountRecipientLine } from "../features/recipient-line/recipient-line";
+import { mountSendActions } from "../features/send-actions/send-actions";
 import { mountTemplatePicker } from "../features/template-picker/template-picker";
 import { mountTenantProfile } from "../features/tenant-profile/tenant-profile";
 import {
@@ -84,6 +86,7 @@ export async function mountReceiptScreen(options: {
   });
 
   const recipientZone = mountRecipientLine({ root: options.root });
+  const previewPane = mountPreviewPane({ root: options.root });
 
   const readValues = (): ReceiptFormValues => {
     const values = readReceiptFormValues(elements.fieldInputs);
@@ -98,6 +101,8 @@ export async function mountReceiptScreen(options: {
       periodPicker,
       recipientZone,
       tenantProfileZone,
+      sendActions,
+      previewPane,
       model,
       formValues: readValues(),
     });
@@ -230,14 +235,17 @@ export async function mountReceiptScreen(options: {
     );
   };
 
+  const sendActions = mountSendActions({
+    root: options.root,
+    onPreview: requestPreview,
+    onSend: requestSend,
+    onRetry: requestSend,
+  });
+
   // `input` couvre aussi la liste des modèles : un changement de modèle invalide l'aperçu.
   elements.form.addEventListener("input", handleEdit);
-  elements.form.addEventListener("submit", (event: SubmitEvent) => {
-    event.preventDefault();
-    requestPreview();
-  });
-  elements.sendButton.addEventListener("click", requestSend);
-  elements.retryButton.addEventListener("click", requestSend);
+  // Le clic sur « Aperçu » demande déjà l'aperçu : il reste à empêcher le rechargement de la page.
+  elements.form.addEventListener("submit", (event: SubmitEvent) => event.preventDefault());
   update({});
 
   await Promise.all([templatePicker.loadTemplates(), tenantProfileZone.loadProfiles()]);
