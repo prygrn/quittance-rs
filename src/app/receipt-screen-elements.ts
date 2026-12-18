@@ -9,20 +9,6 @@ export interface ReceiptScreenElements {
   readonly fieldErrorMessages: Readonly<Record<ReceiptFormField, HTMLElement>>;
   readonly fieldErrorTexts: Readonly<Record<ReceiptFormField, HTMLElement>>;
   readonly total: HTMLOutputElement;
-  readonly announcement: HTMLElement;
   readonly errorSummary: HTMLElement;
   readonly errorSummaryText: HTMLElement;
-  readonly staleBanner: HTMLElement;
-  readonly sendSuccess: HTMLElement;
-  readonly sendSuccessRecipient: HTMLElement;
-  /** Mention de la copie cachée, vide quand l'envoi n'en a pas demandé. */
-  readonly sendSuccessBlindCopy: HTMLElement;
-  readonly sendFailure: HTMLElement;
-  readonly sendFailureTitle: HTMLElement;
-  readonly sendFailureText: HTMLElement;
-  readonly previewButton: HTMLButtonElement;
-  readonly sendButton: HTMLButtonElement;
-  readonly sendButtonSpinner: HTMLElement;
-  readonly sendButtonLabel: HTMLElement;
-  readonly retryButton: HTMLButtonElement;
 }

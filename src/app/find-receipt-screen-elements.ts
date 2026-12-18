@@ -49,24 +49,8 @@ export function findReceiptScreenElements(root: ParentNode): ReceiptScreenElemen
       type: HTMLElement,
     }),
     total: find({ selector: "#total", type: HTMLOutputElement }),
-    announcement: find({ selector: "#announcement", type: HTMLElement }),
     errorSummary: find({ selector: "#error-summary", type: HTMLElement }),
     errorSummaryText: find({ selector: "#error-summary .banner-text", type: HTMLElement }),
-    staleBanner: find({ selector: "#stale-banner", type: HTMLElement }),
-    sendSuccess: find({ selector: "#send-success", type: HTMLElement }),
-    sendSuccessRecipient: find({ selector: "#send-success .banner-recipient", type: HTMLElement }),
-    sendSuccessBlindCopy: find({
-      selector: "#send-success .banner-blind-copy",
-      type: HTMLElement,
-    }),
-    sendFailure: find({ selector: "#send-failure", type: HTMLElement }),
-    sendFailureTitle: find({ selector: "#send-failure .banner-title", type: HTMLElement }),
-    sendFailureText: find({ selector: "#send-failure .banner-text", type: HTMLElement }),
-    previewButton: find({ selector: "#preview-button", type: HTMLButtonElement }),
-    sendButton: find({ selector: "#send-button", type: HTMLButtonElement }),
-    sendButtonSpinner: find({ selector: "#send-button .spinner", type: HTMLElement }),
-    sendButtonLabel: find({ selector: "#send-button .button-label", type: HTMLElement }),
-    retryButton: find({ selector: "#retry-button", type: HTMLButtonElement }),
   };
 }
 

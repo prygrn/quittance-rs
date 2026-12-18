@@ -6,6 +6,7 @@ import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenan
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
 import { mountPreviewPane } from "../features/preview-pane/preview-pane";
 import { mountRecipientLine } from "../features/recipient-line/recipient-line";
+import { mountSendActions } from "../features/send-actions/send-actions";
 import { mountTemplatePicker } from "../features/template-picker/template-picker";
 import { mountTenantProfile } from "../features/tenant-profile/tenant-profile";
 import {
@@ -100,6 +101,7 @@ export async function mountReceiptScreen(options: {
       periodPicker,
       recipientZone,
       tenantProfileZone,
+      sendActions,
       previewPane,
       model,
       formValues: readValues(),
@@ -233,14 +235,17 @@ export async function mountReceiptScreen(options: {
     );
   };
 
+  const sendActions = mountSendActions({
+    root: options.root,
+    onPreview: requestPreview,
+    onSend: requestSend,
+    onRetry: requestSend,
+  });
+
   // `input` couvre aussi la liste des modèles : un changement de modèle invalide l'aperçu.
   elements.form.addEventListener("input", handleEdit);
-  elements.form.addEventListener("submit", (event: SubmitEvent) => {
-    event.preventDefault();
-    requestPreview();
-  });
-  elements.sendButton.addEventListener("click", requestSend);
-  elements.retryButton.addEventListener("click", requestSend);
+  // Le clic sur « Aperçu » demande déjà l'aperçu : il reste à empêcher le rechargement de la page.
+  elements.form.addEventListener("submit", (event: SubmitEvent) => event.preventDefault());
   update({});
 
   await Promise.all([templatePicker.loadTemplates(), tenantProfileZone.loadProfiles()]);
