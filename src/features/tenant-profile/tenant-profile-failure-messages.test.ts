@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { COMMAND_ERROR_MESSAGES } from "./command-error-messages";
+import { COMMAND_ERROR_MESSAGES } from "../../shared/domain/command-error-messages";
 import { TENANT_PROFILE_FAILURE_MESSAGES } from "./tenant-profile-failure-messages";
 
 describe("TENANT_PROFILE_FAILURE_MESSAGES", () => {

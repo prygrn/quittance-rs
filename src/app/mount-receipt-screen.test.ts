@@ -21,7 +21,7 @@ import type {
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";
-import { TENANT_PROFILE_FAILURE_MESSAGES } from "../shared/domain/tenant-profile-failure-messages";
+import { TENANT_PROFILE_FAILURE_MESSAGES } from "../features/tenant-profile/tenant-profile-failure-messages";
 import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
 
 // Identifiants stables du balisage, partagés avec les futurs tests e2e.
