@@ -1,5 +1,5 @@
 import type { BlindCopy } from "../shared/gateway/api";
-import { canRequestPreview } from "./can-request-preview";
+import { canRequestPreview } from "../shared/domain/can-request-preview";
 import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
 import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenant-profile-state";

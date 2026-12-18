@@ -1,9 +1,9 @@
 import { parseAmountCents } from "../shared/domain/amount";
 import type { CommandErrorCode } from "../shared/gateway/api";
-import { canRequestPreview } from "./can-request-preview";
+import { canRequestPreview } from "../shared/domain/can-request-preview";
 import { COMMAND_ERROR_MESSAGES } from "../shared/domain/command-error-messages";
 import { isWellFormedEmail } from "../shared/domain/email";
-import { isPreviewPending } from "./is-preview-pending";
+import { isPreviewPending } from "../shared/domain/is-preview-pending";
 import { FIELD_ERROR_MESSAGES } from "../shared/domain/field-error-messages";
 import { formatEuroCents } from "../shared/domain/format-euro-cents";
 import type { PeriodPicker } from "../features/period-picker/period-picker";
