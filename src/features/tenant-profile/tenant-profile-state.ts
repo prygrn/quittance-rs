@@ -2,7 +2,7 @@ import type {
   CommandErrorCode,
   TenantProfileEntry,
   TenantProfilePayload,
-} from "../shared/gateway/api";
+} from "../../shared/gateway/api";
 
 // `loading` retient l'id demandé pour écarter la réponse tardive d'une fiche abandonnée.
 // `confirmingReplacement` garde la fiche à écrire tant que l'utilisateur n'a pas répondu.

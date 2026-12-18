@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAmountCents } from "./amount";
+import { parseAmountCents } from "../../shared/domain/amount";
 import { formatAmountInput } from "./format-amount-input";
 
 describe("formatAmountInput", () => {

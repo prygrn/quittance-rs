@@ -1,18 +1,12 @@
-import type {
-  BlindCopy,
-  CommandErrorCode,
-  TenantProfileEntry,
-  TenantProfilePayload,
-} from "../shared/gateway/api";
+import type { BlindCopy } from "../shared/gateway/api";
 import { canRequestPreview } from "./can-request-preview";
-import { canSaveTenantProfile } from "./can-save-tenant-profile";
-import { createOption } from "../shared/dom/create-option";
 import { findReceiptScreenElements } from "./find-receipt-screen-elements";
-import { formatAmountInput } from "../shared/domain/format-amount-input";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
+import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenant-profile-state";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
 import { mountRecipientLine } from "../features/recipient-line/recipient-line";
 import { mountTemplatePicker } from "../features/template-picker/template-picker";
+import { mountTenantProfile } from "../features/tenant-profile/tenant-profile";
 import {
   type ReceiptFormErrors,
   type ReceiptFormResult,
@@ -30,22 +24,18 @@ import {
   type ScreenEvent,
 } from "./screen-state";
 import type { SendRequest } from "./send-request";
-import { validateTenantProfileForm } from "../shared/domain/tenant-profile-form";
+import {
+  type TenantProfileFormField,
+  validateTenantProfileForm,
+} from "../shared/domain/tenant-profile-form";
 import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
-import type { TenantProfileState } from "./tenant-profile-state";
 import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 import type { ValidatedAction } from "./validated-action";
 
 const LOG_CODES = {
   PREVIEW_FAILED: "UI_PREVIEW_FAILED",
   SEND_FAILED: "UI_SEND_FAILED",
-  TENANT_PROFILE_LISTING_FAILED: "UI_TENANT_PROFILE_LISTING_FAILED",
-  TENANT_PROFILE_LOADING_FAILED: "UI_TENANT_PROFILE_LOADING_FAILED",
-  TENANT_PROFILE_UNKNOWN_TEMPLATE: "UI_TENANT_PROFILE_UNKNOWN_TEMPLATE",
-  TENANT_PROFILE_SAVING_FAILED: "UI_TENANT_PROFILE_SAVING_FAILED",
 } as const;
-
-const IDLE_TENANT_PROFILE_STATE: TenantProfileState = { status: "idle" };
 
 /**
  * Branche l'écran de quittance sur le balisage de `index.html` présent dans `root`,
@@ -107,6 +97,7 @@ export async function mountReceiptScreen(options: {
       elements,
       periodPicker,
       recipientZone,
+      tenantProfileZone,
       model,
       formValues: readValues(),
     });
@@ -139,11 +130,56 @@ export async function mountReceiptScreen(options: {
     });
   };
 
+  const tenantProfileZone = mountTenantProfile({
+    root: options.root,
+    gateway: tenantProfileGateway,
+    view: () => model,
+    readFormValues: readValues,
+    selectedTemplateId: templatePicker.selectedTemplateId,
+    onTenantProfileStateChange: (tenantProfileState) => update({ tenantProfileState }),
+    onTenantProfileLoaded: (fill) => {
+      (Object.keys(fill.fields) as TenantProfileFormField[]).forEach((field) => {
+        elements.fieldInputs[field].value = fill.fields[field];
+      });
+      templatePicker.selectTemplate(fill.templateId);
+      model = { ...model, tenantProfileState: IDLE_TENANT_PROFILE_STATE };
+      applyFormEdit();
+    },
+    onTenantProfileLoadingFailed: (code) => {
+      Object.values(elements.fieldInputs).forEach((input) => {
+        input.value = "";
+      });
+      templatePicker.selectTemplate(model.templates[0]?.id ?? "");
+      periodPicker.showCurrentMonth();
+      update({
+        screenState: nextScreenState(model.screenState, { type: "formEdited" }),
+        fieldErrors: null,
+        validatedAction: "preview",
+        isPreviewStale: false,
+        tenantProfileState: { status: "failed", code },
+        periodMode: "month",
+      });
+    },
+    onTenantProfileFormRejected: (errors) => {
+      update({
+        fieldErrors: errors,
+        validatedAction: "saveTenantProfile",
+        tenantProfileState: IDLE_TENANT_PROFILE_STATE,
+      });
+      focusFirstInvalidField();
+    },
+    onTenantProfileFormAccepted: () => {
+      if (model.validatedAction === "saveTenantProfile") {
+        model = { ...model, fieldErrors: null };
+      }
+    },
+  });
+
   // Choisir une fiche ne modifie pas la saisie : seul son chargement la remplace.
   // La copie cachée ne change pas le PDF : la cocher garde l'aperçu à jour.
   const handleEdit = (event: Event): void => {
     if (
-      event.target !== elements.tenantProfileSelect &&
+      !tenantProfileZone.isTenantProfileSelect(event.target) &&
       !recipientZone.isBlindCopyOption(event.target)
     ) {
       applyFormEdit();
@@ -194,193 +230,6 @@ export async function mountReceiptScreen(options: {
     );
   };
 
-  const showTenantProfiles = (entries: readonly TenantProfileEntry[]): void => {
-    const ownerDocument = elements.tenantProfileSelect.ownerDocument;
-    elements.tenantProfileSelect.replaceChildren(
-      elements.tenantProfileEmptyOption,
-      ...entries.map((entry) =>
-        createOption({ ownerDocument, value: entry.id, label: entry.label }),
-      ),
-    );
-  };
-
-  const fillTenantProfile = (profile: TenantProfilePayload): void => {
-    const { fieldInputs } = elements;
-    fieldInputs.tenantName.value = profile.tenantName;
-    fieldInputs.tenantStreet.value = profile.tenantAddress.street;
-    fieldInputs.tenantPostalCode.value = profile.tenantAddress.postalCode;
-    fieldInputs.tenantCity.value = profile.tenantAddress.city;
-    fieldInputs.tenantEmail.value = profile.tenantEmail;
-    fieldInputs.propertyStreet.value = profile.propertyAddress.street;
-    fieldInputs.propertyPostalCode.value = profile.propertyAddress.postalCode;
-    fieldInputs.propertyCity.value = profile.propertyAddress.city;
-    fieldInputs.rentAmount.value = formatAmountInput(profile.rentCents);
-    fieldInputs.chargesAmount.value = formatAmountInput(profile.chargesCents);
-    templatePicker.selectTemplate(profile.templateId);
-    model = { ...model, tenantProfileState: IDLE_TENANT_PROFILE_STATE };
-    applyFormEdit();
-  };
-
-  // Une fiche inutilisable ne doit laisser aucune saisie à moitié remplie derrière elle.
-  const resetFormAfterLoadingFailure = (code: CommandErrorCode): void => {
-    Object.values(elements.fieldInputs).forEach((input) => {
-      input.value = "";
-    });
-    templatePicker.selectTemplate(model.templates[0]?.id ?? "");
-    elements.tenantProfileSelect.value = "";
-    periodPicker.showCurrentMonth();
-    update({
-      screenState: nextScreenState(model.screenState, { type: "formEdited" }),
-      fieldErrors: null,
-      validatedAction: "preview",
-      isPreviewStale: false,
-      tenantProfileState: { status: "failed", code },
-      periodMode: "month",
-    });
-  };
-
-  const isLoadingTenantProfile = (id: string): boolean => {
-    const state = model.tenantProfileState;
-    return state.status === "loading" && state.id === id;
-  };
-
-  const loadTenantProfile = (): void => {
-    const id = elements.tenantProfileSelect.value;
-    if (id === "") {
-      update({ tenantProfileState: IDLE_TENANT_PROFILE_STATE });
-      return;
-    }
-    update({ tenantProfileState: { status: "loading", id } });
-    tenantProfileGateway.loadTenantProfile(id).then(
-      (profile: TenantProfilePayload) => {
-        if (!isLoadingTenantProfile(id)) {
-          return;
-        }
-        if (!model.templates.some((template) => template.id === profile.templateId)) {
-          console.error(
-            `[${LOG_CODES.TENANT_PROFILE_UNKNOWN_TEMPLATE}] the loaded tenant profile names the unlisted template ${profile.templateId}`,
-          );
-          resetFormAfterLoadingFailure("tenantProfile");
-          return;
-        }
-        fillTenantProfile(profile);
-      },
-      (reason: unknown) => {
-        if (!isLoadingTenantProfile(id)) {
-          return;
-        }
-        console.error(
-          `[${LOG_CODES.TENANT_PROFILE_LOADING_FAILED}] tenant profile loading command failed`,
-          reason,
-        );
-        resetFormAfterLoadingFailure(toCommandErrorCode(reason));
-      },
-    );
-  };
-
-  // Le bouton, désactivé pendant l'enregistrement, perd le focus : il le retrouve ensuite,
-  // sauf si l'utilisateur l'a placé ailleurs entre-temps, pour ne pas interrompre sa saisie.
-  const finishSavingTenantProfile = (tenantProfileState: TenantProfileState): void => {
-    update({ tenantProfileState });
-    const { activeElement, body } = elements.form.ownerDocument;
-    if (activeElement === null || activeElement === body) {
-      elements.saveTenantProfileButton.focus();
-    }
-  };
-
-  const showSavedTenantProfile = async (entry: TenantProfileEntry): Promise<void> => {
-    try {
-      showTenantProfiles(await tenantProfileGateway.listTenantProfiles());
-    } catch (reason: unknown) {
-      console.error(
-        `[${LOG_CODES.TENANT_PROFILE_LISTING_FAILED}] tenant profile listing command failed after saving`,
-        reason,
-      );
-      finishSavingTenantProfile({ status: "savedUnlisted", entry });
-      return;
-    }
-    elements.tenantProfileSelect.value = entry.id;
-    finishSavingTenantProfile({ status: "saved", entry });
-  };
-
-  const failSavingTenantProfile = (reason: unknown): void => {
-    console.error(
-      `[${LOG_CODES.TENANT_PROFILE_SAVING_FAILED}] tenant profile saving command failed`,
-      reason,
-    );
-    const code = toCommandErrorCode(reason);
-    finishSavingTenantProfile(
-      code === "validation" ? { status: "saveRejected" } : { status: "failed", code },
-    );
-  };
-
-  const saveTenantProfile = (): void => {
-    if (!canSaveTenantProfile(model)) {
-      return;
-    }
-    const validation = validateTenantProfileForm(readValues());
-    if (!validation.isValid) {
-      update({
-        fieldErrors: validation.errors,
-        validatedAction: "saveTenantProfile",
-        tenantProfileState: IDLE_TENANT_PROFILE_STATE,
-      });
-      focusFirstInvalidField();
-      return;
-    }
-    const profile: TenantProfilePayload = {
-      templateId: templatePicker.selectedTemplateId(),
-      ...validation.fields,
-    };
-    update({
-      fieldErrors: model.validatedAction === "saveTenantProfile" ? null : model.fieldErrors,
-      tenantProfileState: { status: "saving" },
-    });
-    tenantProfileGateway.createTenantProfile(profile).then(
-      (entry: TenantProfileEntry) => showSavedTenantProfile(entry),
-      (reason: unknown) => {
-        if (toCommandErrorCode(reason) === "tenantProfileExists") {
-          update({ tenantProfileState: { status: "confirmingReplacement", profile } });
-          elements.replaceTenantProfileButton.focus();
-          return;
-        }
-        failSavingTenantProfile(reason);
-      },
-    );
-  };
-
-  const replaceTenantProfile = (): void => {
-    const state = model.tenantProfileState;
-    if (state.status !== "confirmingReplacement") {
-      return;
-    }
-    // Le bouton masqué ne garderait le focus que selon le moteur : il le rend explicitement.
-    elements.replaceTenantProfileButton.blur();
-    update({ tenantProfileState: { status: "saving" } });
-    tenantProfileGateway
-      .replaceTenantProfile(state.profile)
-      .then((entry: TenantProfileEntry) => showSavedTenantProfile(entry), failSavingTenantProfile);
-  };
-
-  const cancelTenantProfileReplacement = (): void => {
-    if (model.tenantProfileState.status === "confirmingReplacement") {
-      update({ tenantProfileState: IDLE_TENANT_PROFILE_STATE });
-      elements.saveTenantProfileButton.focus();
-    }
-  };
-
-  const listTenantProfiles = async (): Promise<void> => {
-    try {
-      showTenantProfiles(await tenantProfileGateway.listTenantProfiles());
-    } catch (reason: unknown) {
-      console.error(
-        `[${LOG_CODES.TENANT_PROFILE_LISTING_FAILED}] tenant profile listing command failed`,
-        reason,
-      );
-      update({ tenantProfileState: { status: "failed", code: toCommandErrorCode(reason) } });
-    }
-  };
-
   // `input` couvre aussi la liste des modèles : un changement de modèle invalide l'aperçu.
   elements.form.addEventListener("input", handleEdit);
   elements.form.addEventListener("submit", (event: SubmitEvent) => {
@@ -389,16 +238,9 @@ export async function mountReceiptScreen(options: {
   });
   elements.sendButton.addEventListener("click", requestSend);
   elements.retryButton.addEventListener("click", requestSend);
-  elements.tenantProfileSelect.addEventListener("change", loadTenantProfile);
-  elements.saveTenantProfileButton.addEventListener("click", saveTenantProfile);
-  elements.replaceTenantProfileButton.addEventListener("click", replaceTenantProfile);
-  elements.cancelReplaceTenantProfileButton.addEventListener(
-    "click",
-    cancelTenantProfileReplacement,
-  );
   update({});
 
-  await Promise.all([templatePicker.loadTemplates(), listTenantProfiles()]);
+  await Promise.all([templatePicker.loadTemplates(), tenantProfileZone.loadProfiles()]);
 }
 
 // Les dates se saisissent en jj/mm/aaaa (maquette) ; `validateReceiptForm` attend de l'ISO.

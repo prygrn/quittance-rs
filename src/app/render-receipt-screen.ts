@@ -11,9 +11,9 @@ import type { ReceiptFormField, ReceiptFormValues } from "../shared/domain/recei
 import type { RecipientLine } from "../features/recipient-line/recipient-line";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
-import { renderTenantProfileControls } from "./render-tenant-profile-controls";
 import type { ScreenState } from "./screen-state";
 import { setText } from "../shared/dom/set-text";
+import type { TenantProfile } from "../features/tenant-profile/tenant-profile";
 
 type StatusTone = "neutral" | "busy" | "success" | "error";
 
@@ -65,10 +65,11 @@ export function renderReceiptScreen(options: {
   readonly elements: ReceiptScreenElements;
   readonly periodPicker: PeriodPicker;
   readonly recipientZone: RecipientLine;
+  readonly tenantProfileZone: TenantProfile;
   readonly model: ReceiptScreenModel;
   readonly formValues: ReceiptFormValues;
 }): void {
-  const { elements, periodPicker, recipientZone, model, formValues } = options;
+  const { elements, periodPicker, recipientZone, tenantProfileZone, model, formValues } = options;
   const { screenState } = model;
   const isSending = screenState.status === "sending";
   const isWaitingForPreview = isPreviewPending(screenState);
@@ -82,7 +83,10 @@ export function renderReceiptScreen(options: {
   elements.formControls.disabled = isSending;
   elements.form.setAttribute("aria-busy", String(isSending));
   renderFieldErrors({ elements, model });
-  renderTenantProfileControls({ elements, model });
+  tenantProfileZone.render({
+    tenantProfileState: model.tenantProfileState,
+    templates: model.templates,
+  });
   periodPicker.render({ periodMode: model.periodMode });
   setText({ element: elements.total, text: totalOf(formValues) });
   setText({ element: elements.announcement, text: announcementOf(model) });
