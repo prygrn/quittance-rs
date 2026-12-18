@@ -7,6 +7,7 @@ import { isPreviewPending } from "../shared/domain/is-preview-pending";
 import { FIELD_ERROR_MESSAGES } from "../shared/domain/field-error-messages";
 import { formatEuroCents } from "../shared/domain/format-euro-cents";
 import type { PeriodPicker } from "../features/period-picker/period-picker";
+import type { PreviewPane } from "../features/preview-pane/preview-pane";
 import type { ReceiptFormField, ReceiptFormValues } from "../shared/domain/receipt-form";
 import type { RecipientLine } from "../features/recipient-line/recipient-line";
 import type { ReceiptScreenElements } from "./receipt-screen-elements";
@@ -15,25 +16,12 @@ import type { ScreenState } from "./screen-state";
 import { setText } from "../shared/dom/set-text";
 import type { TenantProfile } from "../features/tenant-profile/tenant-profile";
 
-type StatusTone = "neutral" | "busy" | "success" | "error";
-
-interface PreviewStatus {
-  readonly label: string;
-  readonly tone: StatusTone;
-}
-
 // Textes de l'écran repris de la maquette ; les messages d'erreur ont leurs propres modules.
 const SCREEN_TEXTS = {
   MISSING_TOTAL: "—",
   SEND: "Envoyer",
   SENDING: "Envoi en cours…",
   BLIND_COPY_SENT: "Une copie cachée vous a été adressée pour vos archives.",
-  EMPTY_TITLE: "Aucun aperçu pour le moment",
-  EMPTY_TEXT:
-    "Remplissez le formulaire puis cliquez sur « Aperçu » pour vérifier la quittance avant de l'envoyer.",
-  STALE_TITLE: "L'aperçu n'est plus à jour",
-  STALE_TEXT:
-    "Le formulaire ou le modèle a changé. Cliquez sur « Aperçu » pour régénérer la quittance avant de l'envoyer.",
   ANNOUNCE_PREVIEW_PENDING: "Génération de l'aperçu en cours.",
   ANNOUNCE_PREVIEW_READY: "Aperçu prêt. Vous pouvez envoyer la quittance.",
   ANNOUNCE_SENDING: "Envoi en cours.",
@@ -49,35 +37,31 @@ const SCREEN_TEXTS = {
       : `${count} champs sont à corriger avant d'enregistrer la fiche.`,
 } as const;
 
-const PREVIEW_STATUSES = {
-  NOT_GENERATED: { label: "Non généré", tone: "neutral" },
-  STALE: { label: "À régénérer", tone: "neutral" },
-  GENERATING: { label: "Génération…", tone: "busy" },
-  UP_TO_DATE: { label: "À jour", tone: "success" },
-  SENDING: { label: "Envoi…", tone: "busy" },
-  SENT: { label: "Envoyée", tone: "success" },
-  PREVIEW_FAILED: { label: "Échec de l’aperçu", tone: "error" },
-  SEND_FAILED: { label: "À jour · envoi échoué", tone: "error" },
-} as const satisfies Record<string, PreviewStatus>;
-
 /** Reporte le modèle de l'écran et la saisie courante sur le DOM. */
 export function renderReceiptScreen(options: {
   readonly elements: ReceiptScreenElements;
   readonly periodPicker: PeriodPicker;
   readonly recipientZone: RecipientLine;
   readonly tenantProfileZone: TenantProfile;
+  readonly previewPane: PreviewPane;
   readonly model: ReceiptScreenModel;
   readonly formValues: ReceiptFormValues;
 }): void {
-  const { elements, periodPicker, recipientZone, tenantProfileZone, model, formValues } = options;
+  const {
+    elements,
+    periodPicker,
+    recipientZone,
+    tenantProfileZone,
+    previewPane,
+    model,
+    formValues,
+  } = options;
   const { screenState } = model;
   const isSending = screenState.status === "sending";
   const isWaitingForPreview = isPreviewPending(screenState);
   const isIdleWithoutErrors = screenState.status === "idle" && model.fieldErrors === null;
-  const previewHtml = displayedPreviewHtml(screenState);
   const sendFailureCode =
     screenState.status === "error" && screenState.sendRetry !== null ? screenState.code : null;
-  const paneFailureCode = paneFailureCodeOf(model);
   const recipient = formValues.tenantEmail.trim();
 
   elements.formControls.disabled = isSending;
@@ -116,14 +100,13 @@ export function renderReceiptScreen(options: {
 
   const hasRecipient =
     isWellFormedEmail(recipient) &&
-    (previewHtml !== null || (isIdleWithoutErrors && model.isPreviewStale)) &&
-    screenState.status !== "sent";
+    (isPreviewAwaitingSend(screenState) || (isIdleWithoutErrors && model.isPreviewStale));
   recipientZone.render({ recipient: hasRecipient ? recipient : null, isSending });
 
   elements.previewButton.disabled = !canRequestPreview(model);
   elements.previewButton.setAttribute("aria-busy", String(isWaitingForPreview));
   elements.sendButton.hidden = sendFailureCode !== null;
-  elements.sendButton.disabled = !(screenState.status === "previewing" && previewHtml !== null);
+  elements.sendButton.disabled = !(screenState.status === "previewing" && !isWaitingForPreview);
   elements.sendButton.setAttribute("aria-busy", String(isSending));
   elements.sendButtonSpinner.hidden = !isSending;
   setText({
@@ -132,32 +115,7 @@ export function renderReceiptScreen(options: {
   });
   elements.retryButton.hidden = sendFailureCode === null;
 
-  const status = previewStatusOf(model);
-  elements.previewStatus.dataset["tone"] = status.tone;
-  setText({ element: elements.previewStatusLabel, text: status.label });
-
-  elements.previewPane.setAttribute("aria-busy", String(isWaitingForPreview));
-  elements.previewEmpty.hidden = !(screenState.status === "idle" && paneFailureCode === null);
-  setText({
-    element: elements.previewEmptyTitle,
-    text: model.isPreviewStale ? SCREEN_TEXTS.STALE_TITLE : SCREEN_TEXTS.EMPTY_TITLE,
-  });
-  setText({
-    element: elements.previewEmptyText,
-    text: model.isPreviewStale ? SCREEN_TEXTS.STALE_TEXT : SCREEN_TEXTS.EMPTY_TEXT,
-  });
-  elements.previewLoading.hidden = !isWaitingForPreview;
-  elements.previewFailure.hidden = paneFailureCode === null;
-  setText({ element: elements.previewFailureTitle, text: failureTitle(paneFailureCode) });
-  setText({ element: elements.previewFailureText, text: failureText(paneFailureCode) });
-  // Sans modèle chargé, relancer l'aperçu ne sert à rien : le conseil est masqué.
-  elements.previewFailureHint.hidden = model.templateLoadError !== null;
-  elements.previewPage.hidden = previewHtml === null;
-  elements.previewPage.dataset["dimmed"] = String(isSending);
-  // Réécrire `srcdoc` recharge l'iframe : seul un nouvel aperçu le remplace.
-  if (previewHtml !== null && elements.previewFrame.getAttribute("srcdoc") !== previewHtml) {
-    elements.previewFrame.setAttribute("srcdoc", previewHtml);
-  }
+  previewPane.render(model);
 }
 
 function renderFieldErrors(options: {
@@ -183,26 +141,19 @@ function renderFieldErrors(options: {
   });
 }
 
-function displayedPreviewHtml(state: ScreenState): string | null {
+/** Vrai entre la réception d'un aperçu et l'envoi réussi de la quittance. */
+function isPreviewAwaitingSend(state: ScreenState): boolean {
   switch (state.status) {
     case "previewing":
-      return state.previewHtml;
+      return !isPreviewPending(state);
     case "sending":
-    case "sent":
-      return state.previewHtml;
+      return true;
     case "error":
-      return state.sendRetry?.previewHtml ?? null;
+      return state.sendRetry !== null;
     case "idle":
-      return null;
+    case "sent":
+      return false;
   }
-}
-
-function paneFailureCodeOf(model: ReceiptScreenModel): CommandErrorCode | null {
-  const { screenState } = model;
-  if (screenState.status === "error") {
-    return screenState.sendRetry === null ? screenState.code : null;
-  }
-  return screenState.status === "idle" ? model.templateLoadError : null;
 }
 
 function errorSummaryOf(summary: {
@@ -243,26 +194,6 @@ function announcementOf(model: ReceiptScreenModel): string {
         return failureAnnouncement(model.templateLoadError);
       }
       return model.isPreviewStale && model.fieldErrors === null ? SCREEN_TEXTS.ANNOUNCE_STALE : "";
-  }
-}
-
-function previewStatusOf(model: ReceiptScreenModel): PreviewStatus {
-  const { screenState } = model;
-  switch (screenState.status) {
-    case "idle":
-      return model.isPreviewStale ? PREVIEW_STATUSES.STALE : PREVIEW_STATUSES.NOT_GENERATED;
-    case "previewing":
-      return screenState.previewHtml === null
-        ? PREVIEW_STATUSES.GENERATING
-        : PREVIEW_STATUSES.UP_TO_DATE;
-    case "sending":
-      return PREVIEW_STATUSES.SENDING;
-    case "sent":
-      return PREVIEW_STATUSES.SENT;
-    case "error":
-      return screenState.sendRetry === null
-        ? PREVIEW_STATUSES.PREVIEW_FAILED
-        : PREVIEW_STATUSES.SEND_FAILED;
   }
 }
 

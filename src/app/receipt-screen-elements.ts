@@ -25,17 +25,4 @@ export interface ReceiptScreenElements {
   readonly sendButtonSpinner: HTMLElement;
   readonly sendButtonLabel: HTMLElement;
   readonly retryButton: HTMLButtonElement;
-  readonly previewStatus: HTMLElement;
-  readonly previewStatusLabel: HTMLElement;
-  readonly previewPane: HTMLElement;
-  readonly previewEmpty: HTMLElement;
-  readonly previewEmptyTitle: HTMLElement;
-  readonly previewEmptyText: HTMLElement;
-  readonly previewLoading: HTMLElement;
-  readonly previewFailure: HTMLElement;
-  readonly previewFailureTitle: HTMLElement;
-  readonly previewFailureText: HTMLElement;
-  readonly previewFailureHint: HTMLElement;
-  readonly previewPage: HTMLElement;
-  readonly previewFrame: HTMLIFrameElement;
 }

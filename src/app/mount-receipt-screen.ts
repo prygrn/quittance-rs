@@ -4,6 +4,7 @@ import { findReceiptScreenElements } from "./find-receipt-screen-elements";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
 import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenant-profile-state";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
+import { mountPreviewPane } from "../features/preview-pane/preview-pane";
 import { mountRecipientLine } from "../features/recipient-line/recipient-line";
 import { mountTemplatePicker } from "../features/template-picker/template-picker";
 import { mountTenantProfile } from "../features/tenant-profile/tenant-profile";
@@ -84,6 +85,7 @@ export async function mountReceiptScreen(options: {
   });
 
   const recipientZone = mountRecipientLine({ root: options.root });
+  const previewPane = mountPreviewPane({ root: options.root });
 
   const readValues = (): ReceiptFormValues => {
     const values = readReceiptFormValues(elements.fieldInputs);
@@ -98,6 +100,7 @@ export async function mountReceiptScreen(options: {
       periodPicker,
       recipientZone,
       tenantProfileZone,
+      previewPane,
       model,
       formValues: readValues(),
     });

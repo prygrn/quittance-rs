@@ -67,31 +67,6 @@ export function findReceiptScreenElements(root: ParentNode): ReceiptScreenElemen
     sendButtonSpinner: find({ selector: "#send-button .spinner", type: HTMLElement }),
     sendButtonLabel: find({ selector: "#send-button .button-label", type: HTMLElement }),
     retryButton: find({ selector: "#retry-button", type: HTMLButtonElement }),
-    previewStatus: find({ selector: "#preview-status", type: HTMLElement }),
-    previewStatusLabel: find({
-      selector: "#preview-status .preview-status-label",
-      type: HTMLElement,
-    }),
-    previewPane: find({ selector: "#preview-pane", type: HTMLElement }),
-    previewEmpty: find({ selector: "#preview-empty", type: HTMLElement }),
-    previewEmptyTitle: find({ selector: "#preview-empty .pane-message-title", type: HTMLElement }),
-    previewEmptyText: find({ selector: "#preview-empty .pane-message-text", type: HTMLElement }),
-    previewLoading: find({ selector: "#preview-loading", type: HTMLElement }),
-    previewFailure: find({ selector: "#preview-failure", type: HTMLElement }),
-    previewFailureTitle: find({
-      selector: "#preview-failure .pane-failure-title",
-      type: HTMLElement,
-    }),
-    previewFailureText: find({
-      selector: "#preview-failure .pane-failure-text",
-      type: HTMLElement,
-    }),
-    previewFailureHint: find({
-      selector: "#preview-failure .pane-failure-hint",
-      type: HTMLElement,
-    }),
-    previewPage: find({ selector: "#preview-page", type: HTMLElement }),
-    previewFrame: find({ selector: "#preview-frame", type: HTMLIFrameElement }),
   };
 }
 
