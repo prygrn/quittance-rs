@@ -1,4 +1,4 @@
-import type { FieldErrorCode } from "./receipt-form";
+import type { FieldErrorCode } from "../../shared/domain/receipt-form";
 
 /** Message affiché sous un champ pour chaque erreur de saisie, repris de la maquette. */
 export const FIELD_ERROR_MESSAGES: Readonly<Record<FieldErrorCode, string>> = {

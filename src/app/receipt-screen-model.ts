@@ -3,7 +3,7 @@ import type { PeriodMode } from "../features/period-picker/period-mode";
 import type { ReceiptFormErrors } from "../shared/domain/receipt-form";
 import type { ScreenState } from "./screen-state";
 import type { TenantProfileState } from "../features/tenant-profile/tenant-profile-state";
-import type { ValidatedAction } from "./validated-action";
+import type { ValidatedAction } from "../features/receipt-fields/validated-action";
 
 /** État complet de l'écran : la machine `ScreenState` et ce que seule l'UI doit retenir. */
 export interface ReceiptScreenModel {

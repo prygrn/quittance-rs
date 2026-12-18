@@ -1,10 +1,11 @@
 import type { BlindCopy } from "../shared/gateway/api";
 import { canRequestPreview } from "../shared/domain/can-request-preview";
-import { findReceiptScreenElements } from "./find-receipt-screen-elements";
+import { displayedRecipient } from "./displayed-recipient";
 import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
 import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenant-profile-state";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
 import { mountPreviewPane } from "../features/preview-pane/preview-pane";
+import { mountReceiptFields } from "../features/receipt-fields/receipt-fields";
 import { mountRecipientLine } from "../features/recipient-line/recipient-line";
 import { mountSendActions } from "../features/send-actions/send-actions";
 import { mountTemplatePicker } from "../features/template-picker/template-picker";
@@ -17,8 +18,6 @@ import {
 } from "../shared/domain/receipt-form";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { ReceiptScreenModel } from "./receipt-screen-model";
-import { readReceiptFormValues } from "./read-receipt-form-values";
-import { renderReceiptScreen } from "./render-receipt-screen";
 import {
   INITIAL_SCREEN_STATE,
   nextScreenState,
@@ -26,13 +25,10 @@ import {
   type ScreenEvent,
 } from "./screen-state";
 import type { SendRequest } from "./send-request";
-import {
-  type TenantProfileFormField,
-  validateTenantProfileForm,
-} from "../shared/domain/tenant-profile-form";
+import { validateTenantProfileForm } from "../shared/domain/tenant-profile-form";
 import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
 import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
-import type { ValidatedAction } from "./validated-action";
+import type { ValidatedAction } from "../features/receipt-fields/validated-action";
 
 const LOG_CODES = {
   PREVIEW_FAILED: "UI_PREVIEW_FAILED",
@@ -52,7 +48,6 @@ export async function mountReceiptScreen(options: {
   readonly now: () => Date;
 }): Promise<void> {
   const { gateway, tenantProfileGateway } = options;
-  const elements = findReceiptScreenElements(options.root);
   let model: ReceiptScreenModel = {
     screenState: INITIAL_SCREEN_STATE,
     fieldErrors: null,
@@ -64,14 +59,18 @@ export async function mountReceiptScreen(options: {
     periodMode: "month",
     lastSendBlindCopy: "none",
   };
+  const receiptFields = mountReceiptFields({
+    root: options.root,
+    onInput: (target) => handleEdit(target),
+    // Le clic sur « Aperçu » demande déjà l'aperçu : il reste à empêcher le rechargement de la page.
+    onSubmit: (event) => event.preventDefault(),
+  });
+
   const periodPicker = mountPeriodPicker({
     root: options.root,
     now: options.now,
     periodMode: () => model.periodMode,
-    fillPeriodBounds: (bounds) => {
-      elements.fieldInputs.periodStart.value = bounds.periodStart;
-      elements.fieldInputs.periodEnd.value = bounds.periodEnd;
-    },
+    fillPeriodBounds: receiptFields.fillFields,
     onPeriodModeSwitch: (periodMode) => {
       model = { ...model, periodMode };
       applyFormEdit();
@@ -89,29 +88,32 @@ export async function mountReceiptScreen(options: {
   const previewPane = mountPreviewPane({ root: options.root });
 
   const readValues = (): ReceiptFormValues => {
-    const values = readReceiptFormValues(elements.fieldInputs);
+    const values = receiptFields.readValues();
     return model.periodMode === "month"
       ? { ...values, ...periodPicker.chosenMonthBounds() }
       : values;
   };
   const update = (changes: Partial<ReceiptScreenModel>): void => {
     model = { ...model, ...changes };
-    renderReceiptScreen({
-      elements,
-      periodPicker,
-      recipientZone,
-      tenantProfileZone,
-      sendActions,
-      previewPane,
-      model,
-      formValues: readValues(),
+    const formValues = readValues();
+    const isSending = model.screenState.status === "sending";
+    receiptFields.render({
+      formValues,
+      fieldErrors: model.fieldErrors,
+      validatedAction: model.validatedAction,
+      isLocked: isSending,
     });
+    tenantProfileZone.render(model);
+    periodPicker.render(model);
+    recipientZone.render({
+      recipient: displayedRecipient({ model, tenantEmail: formValues.tenantEmail }),
+      isSending,
+    });
+    sendActions.render(model);
+    previewPane.render(model);
   };
   const dispatch = (event: ScreenEvent): void => {
     update({ screenState: nextScreenState(model.screenState, event) });
-  };
-  const focusFirstInvalidField = (): void => {
-    elements.form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   };
 
   const fieldErrorsOf = (action: ValidatedAction): ReceiptFormErrors => {
@@ -143,17 +145,13 @@ export async function mountReceiptScreen(options: {
     selectedTemplateId: templatePicker.selectedTemplateId,
     onTenantProfileStateChange: (tenantProfileState) => update({ tenantProfileState }),
     onTenantProfileLoaded: (fill) => {
-      (Object.keys(fill.fields) as TenantProfileFormField[]).forEach((field) => {
-        elements.fieldInputs[field].value = fill.fields[field];
-      });
+      receiptFields.fillFields(fill.fields);
       templatePicker.selectTemplate(fill.templateId);
       model = { ...model, tenantProfileState: IDLE_TENANT_PROFILE_STATE };
       applyFormEdit();
     },
     onTenantProfileLoadingFailed: (code) => {
-      Object.values(elements.fieldInputs).forEach((input) => {
-        input.value = "";
-      });
+      receiptFields.clearFields();
       templatePicker.selectTemplate(model.templates[0]?.id ?? "");
       periodPicker.showCurrentMonth();
       update({
@@ -171,7 +169,7 @@ export async function mountReceiptScreen(options: {
         validatedAction: "saveTenantProfile",
         tenantProfileState: IDLE_TENANT_PROFILE_STATE,
       });
-      focusFirstInvalidField();
+      receiptFields.focusFirstInvalidField();
     },
     onTenantProfileFormAccepted: () => {
       if (model.validatedAction === "saveTenantProfile") {
@@ -182,10 +180,10 @@ export async function mountReceiptScreen(options: {
 
   // Choisir une fiche ne modifie pas la saisie : seul son chargement la remplace.
   // La copie cachée ne change pas le PDF : la cocher garde l'aperçu à jour.
-  const handleEdit = (event: Event): void => {
+  const handleEdit = (target: EventTarget | null): void => {
     if (
-      !tenantProfileZone.isTenantProfileSelect(event.target) &&
-      !recipientZone.isBlindCopyOption(event.target)
+      !tenantProfileZone.isTenantProfileSelect(target) &&
+      !recipientZone.isBlindCopyOption(target)
     ) {
       applyFormEdit();
     }
@@ -198,7 +196,7 @@ export async function mountReceiptScreen(options: {
     const validation = validateScreenForm(readValues());
     if (!validation.isValid) {
       update({ fieldErrors: validation.errors, validatedAction: "preview", isPreviewStale: false });
-      focusFirstInvalidField();
+      receiptFields.focusFirstInvalidField();
       return;
     }
     const request: PreviewRequest = {
@@ -242,10 +240,6 @@ export async function mountReceiptScreen(options: {
     onRetry: requestSend,
   });
 
-  // `input` couvre aussi la liste des modèles : un changement de modèle invalide l'aperçu.
-  elements.form.addEventListener("input", handleEdit);
-  // Le clic sur « Aperçu » demande déjà l'aperçu : il reste à empêcher le rechargement de la page.
-  elements.form.addEventListener("submit", (event: SubmitEvent) => event.preventDefault());
   update({});
 
   await Promise.all([templatePicker.loadTemplates(), tenantProfileZone.loadProfiles()]);
