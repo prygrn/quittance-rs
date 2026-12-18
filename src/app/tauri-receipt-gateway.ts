@@ -1,11 +1,11 @@
 import type { ReceiptInput, TemplateInfo } from "../shared/gateway/api";
-import { invalidCommandResponseError } from "../shared/gateway/invalid-command-response-error";
-import type { InvokeCommand } from "../shared/gateway/invoke-command";
+import { invalidCommandResponseError } from "./invalid-command-response-error";
+import type { InvokeCommand } from "./invoke-command";
 import type { ReceiptGateway } from "./receipt-gateway";
-import { readOwnField } from "../shared/gateway/read-own-field";
+import { readOwnField } from "./read-own-field";
 import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";
-import { toLocalIsoDate } from "../shared/domain/to-local-iso-date";
+import { toLocalIsoDate } from "./to-local-iso-date";
 
 /**
  * Arguments communs de `preview_receipt` et `send_receipt`, en camelCase côté UI ;

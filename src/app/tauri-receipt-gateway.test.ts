@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BlindCopy, TemplateInfo } from "../shared/gateway/api";
-import type { InvokeCommand } from "../shared/gateway/invoke-command";
+import type { InvokeCommand } from "./invoke-command";
 import type { ReceiptGateway } from "./receipt-gateway";
 import type { PreviewRequest } from "./screen-state";
 import type { SendRequest } from "./send-request";

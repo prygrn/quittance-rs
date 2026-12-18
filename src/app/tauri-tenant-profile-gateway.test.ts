@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { TenantProfileEntry, TenantProfilePayload } from "./api";
+import type { TenantProfileEntry, TenantProfilePayload } from "../shared/gateway/api";
 import type { InvokeCommand } from "./invoke-command";
 import { createTauriTenantProfileGateway } from "./tauri-tenant-profile-gateway";
-import type { TenantProfileGateway } from "./tenant-profile-gateway";
-import { toCommandErrorCode } from "../domain/to-command-error-code";
+import type { TenantProfileGateway } from "../shared/gateway/tenant-profile-gateway";
+import { toCommandErrorCode } from "../shared/domain/to-command-error-code";
 
 const TENANT_PROFILES: readonly TenantProfileEntry[] = [
   { id: "jeanne-martin", label: "Jeanne Martin" },

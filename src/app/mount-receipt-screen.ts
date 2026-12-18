@@ -1,7 +1,7 @@
 import type { BlindCopy } from "../shared/gateway/api";
 import { canRequestPreview } from "../shared/domain/can-request-preview";
 import { displayedRecipient } from "./displayed-recipient";
-import { frenchDateToIsoDate } from "../shared/domain/french-date-to-iso-date";
+import { frenchDateToIsoDate } from "./french-date-to-iso-date";
 import { IDLE_TENANT_PROFILE_STATE } from "../features/tenant-profile/idle-tenant-profile-state";
 import { mountPeriodPicker } from "../features/period-picker/period-picker";
 import { mountPreviewPane } from "../features/preview-pane/preview-pane";
